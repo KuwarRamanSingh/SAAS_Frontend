@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { ToWords } from 'to-words';
-import { FaSave, FaPrint, FaLock } from 'react-icons/fa';
-import { useLocation } from 'react-router-dom';
+import { FaSave, FaPrint, FaLock, FaHistory, FaBox } from 'react-icons/fa';
+import { useLocation, Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
@@ -33,14 +33,12 @@ const InvoiceGenerator = () => {
   const [invoiceData, setInvoiceData] = useState(defaultState);
   const [totalAmount, setTotalAmount] = useState(0);
   const [taxStats, setTaxStats] = useState({ taxableAmount: 0, cgst: 0, sgst: 0, igst: 0 });
-  
   const [amountInWords, setAmountInWords] = useState('Zero Rupees');
   const [loading, setLoading] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
 
-  // Initialize
   useEffect(() => {
     const initializeData = async () => {
       if (location.state?.invoiceData) {
@@ -57,7 +55,6 @@ const InvoiceGenerator = () => {
     initializeData();
   }, [location.state]);
 
-  // --- CALCULATION LOGIC ---
   useEffect(() => {
     let taxableTotal = 0;
     let totalTaxCalc = 0;
@@ -129,10 +126,7 @@ const InvoiceGenerator = () => {
     try {
       const payload = { 
           ...invoiceData, 
-          taxDetails: { 
-              totalAmount, 
-              ...taxStats 
-          }, 
+          taxDetails: { totalAmount, ...taxStats }, 
           amountInWords 
       };
       await createInvoice(payload); 
@@ -153,13 +147,38 @@ const InvoiceGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6 px-4 md:px-8">
-      {saveStatus === 'success' && <Alert className="mb-4 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>Invoice Saved to DB!</AlertDescription></Alert>}
-      {saveStatus === 'error' && <Alert variant="destructive" className="mb-4"><AlertTitle>Error</AlertTitle><AlertDescription>Failed to process invoice</AlertDescription></Alert>}
-      {isViewMode && <Alert className="mb-4 bg-blue-50 border-blue-200 text-blue-800 flex items-center justify-center"><FaLock className="mr-2" /><AlertDescription className="font-bold">View Only Mode</AlertDescription></Alert>}
+    // FIX: Reduced bottom padding here
+    <div className="bg-gray-50 pb-2 h-full flex flex-col">
+      
+      {/* --- Action Header --- */}
+      {/* FIX: Reduced margin-bottom (mb-6 to mb-3) and padding (p-4 to p-2) */}
+      <div className="flex flex-wrap items-center justify-between bg-white p-2 md:px-4 md:py-2 rounded-lg border shadow-sm mb-3">
+        <h2 className="text-xl font-bold text-gray-800">Invoice Generator</h2>
+        <div className="flex gap-2">
+            <Link to="/invoices/products">
+                <Button variant="outline" size="sm" className="border-gray-300 text-gray-700 hover:bg-gray-100">
+                    <FaBox className="mr-2 text-blue-600" /> Manage Products
+                </Button>
+            </Link>
+            <Link to="/invoices/history">
+                <Button variant="outline" size="sm" className="border-gray-300 text-gray-700 hover:bg-gray-100">
+                    <FaHistory className="mr-2 text-green-600" /> View Saved Invoices
+                </Button>
+            </Link>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 flex flex-col order-1 lg:order-1">
+      {/* Notifications */}
+      {saveStatus === 'success' && <Alert className="mb-2 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>Invoice Saved to DB!</AlertDescription></Alert>}
+      {saveStatus === 'error' && <Alert variant="destructive" className="mb-2"><AlertTitle>Error</AlertTitle><AlertDescription>Failed to process invoice</AlertDescription></Alert>}
+      {isViewMode && <Alert className="mb-2 bg-blue-50 border-blue-200 text-blue-800 flex items-center justify-center py-2"><FaLock className="mr-2" /><AlertDescription className="font-bold">View Only Mode</AlertDescription></Alert>}
+
+      {/* Split View Layout */}
+      {/* FIX: Gap reduced from gap-6 to gap-3 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+        
+        {/* Left Side: Input Form */}
+        <div className="lg:col-span-5 flex flex-col">
           <InvoiceForm 
             data={invoiceData} 
             onChange={handleInputChange}
@@ -169,28 +188,25 @@ const InvoiceGenerator = () => {
             onItemChange={handleItemChange}
             isReadOnly={isViewMode}
           />
-          <div className="mt-auto pt-4 flex flex-col sm:flex-row gap-3 justify-end">
-            {!isViewMode && <Button onClick={() => handleSaveInvoice(false)} disabled={loading || isPrinting} className="w-full sm:w-auto bg-green-600 hover:bg-green-700">{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaSave className="mr-2" />} Save DB</Button>}
-            <Button onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800">{isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaPrint className="mr-2" />} Print / PDF</Button>
+          <div className="mt-2 flex flex-col sm:flex-row gap-2 justify-end">
+            {!isViewMode && <Button size="sm" onClick={() => handleSaveInvoice(false)} disabled={loading || isPrinting} className="w-full sm:w-auto bg-green-600 hover:bg-green-700">{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaSave className="mr-2" />} Save DB</Button>}
+            <Button size="sm" onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800">{isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaPrint className="mr-2" />} Print / PDF</Button>
           </div>
         </div>
 
-        <div className="lg:col-span-7 order-2 lg:order-2">
-          
-          {/* PROFESSIONAL PDF-VIEWER LIKE CONTAINER , CAN CHANGE HEIGHT OF PREVIEW IF NEEDED*/}
-          <div className="border shadow-lg bg-gray-300 rounded-lg overflow-auto w-full h-[calc(100vh)]">
-            
-            {/* Below calss will ensure that container does not cut left part */}
-            <div className="min-w-max p-4 md:p-8">
-              
-              {/* mx-auto will ensure PDF will be always in center */}
+        {/* Right Side: PDF Preview Container */}
+        <div className="lg:col-span-7">
+          {/* FIX: Height calculation adjusted, overall container is slightly taller if needed */}
+          <div className="border shadow-lg bg-gray-300 rounded-lg overflow-auto w-full h-[calc(100vh-140px)]">
+            {/* FIX: Padding around PDF reduced to bare minimum (p-2) so PDF takes maximum space */}
+            <div className="min-w-max p-2">
               <div ref={componentRef} className="mx-auto w-fit shadow-2xl bg-white">
                 <InvoicePreview data={{ ...invoiceData, taxDetails: { totalAmount, ...taxStats }, amountInWords }} />
               </div>
-              
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );

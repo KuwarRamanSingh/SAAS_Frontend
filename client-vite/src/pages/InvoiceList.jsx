@@ -56,15 +56,17 @@ const InvoiceList = () => {
     }
   };
 
+  // --- CHANGED CODE HERE ---
+  // The route to view/print an invoice has changed from '/' to '/invoices'
   const handleView = (invoice) => {
-    navigate('/', { state: { invoiceData: invoice } });
+    navigate('/invoices', { state: { invoiceData: invoice } });
   };
 
   return (
     <div className="container mx-auto py-8 px-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-bold text-center text-blue-700">Saved Invoices History</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center text-blue-700"> Saved Invoices History</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -112,6 +114,8 @@ const InvoiceList = () => {
                               }
                           </TableCell>
                           <TableCell className="text-center space-x-2 whitespace-nowrap">
+                            
+                            {/* Print Button triggers handleView which navigates to /invoices */}
                             <Button 
                               variant="outline" size="sm" 
                               onClick={() => handleView(inv)} 
