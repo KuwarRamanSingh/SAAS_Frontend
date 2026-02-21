@@ -22,6 +22,7 @@ const DashboardLayout = ({ children }) => {
     const menuItems = [
         { name: 'Dashboard', icon: LayoutDashboard, path: '/' },
         { name: 'Tasks', icon: CheckSquare, path: '/tasks' },
+        { name: 'Payment', icon: CheckSquare, path: '/payment' },
         { name: 'Docs', icon: FileText, path: '/docs' },
         { name: 'Employee', icon: Users, path: '/employee' },
         { name: 'Invoice', icon: Receipt, path: '/invoices' }, 

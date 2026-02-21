@@ -34,6 +34,7 @@ function App() {
 
           {/* --- Other Sidebar Modules --- */}
           <Route path="/tasks" element={<PlaceholderPage title="Task Management" />} />
+          <Route path="/payment" element={<PlaceholderPage title="Manage your Payment" />} />
           <Route path="/docs" element={<PlaceholderPage title="Document Library" />} />
           <Route path="/employee" element={<PlaceholderPage title="Employee Directory" />} />
           

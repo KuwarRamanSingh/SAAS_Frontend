@@ -34,7 +34,7 @@ const InvoicePreview = ({ data }) => {
             <div><strong>State Code:</strong> {customerDetails.stateCode || ''}</div>
           </div>
           <div className="w-1/2 text-sm flex flex-col">
-            <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Despatched Through</div><div className="w-[65%] p-1 pl-2">Truck</div></div>
+            <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Despatched Through</div><div className="w-[65%] p-1 pl-2">{transportDetails.dispatchedThrough || 'Truck'}</div></div>
             <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Vehicle No.</div><div className="w-[65%] p-1 pl-2">{transportDetails.vehicleNumber || ''}</div></div>
             <div className="flex flex-grow"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Party's GSTIN</div><div className="w-[65%] p-1 pl-2">{customerDetails.gstin || ''}</div></div>
           </div>

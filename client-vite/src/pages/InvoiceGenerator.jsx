@@ -26,7 +26,8 @@ const InvoiceGenerator = () => {
     date: formatDateForInput(new Date()),
     taxType: 'Local',
     customerDetails: { name: '', address: '', gstin: '', stateCode: '' },
-    transportDetails: { vehicleNumber: '' },
+    // transportDetails: { vehicleNumber: '' },
+    transportDetails: { vehicleNumber: '', dispatchedThrough: 'Truck' },
     items: [{ desc: '', hsn: '', qty: 0, price: 0, gstRate: 0, amount: 0 }]
   };
 
@@ -39,22 +40,39 @@ const InvoiceGenerator = () => {
   const [isPrinting, setIsPrinting] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
 
+  // Initialize Data
   useEffect(() => {
     const initializeData = async () => {
       if (location.state?.invoiceData) {
         setInvoiceData(location.state.invoiceData);
         setIsViewMode(true);
       } else {
-        try {
-          const data = await getNextInvoiceNumber();
-          setInvoiceData(prev => ({ ...prev, invoiceNumber: data.nextInvoiceNumber }));
-        } catch (error) { console.error("Failed to fetch invoice number"); }
+        await resetFormForNewInvoice();
         setIsViewMode(false);
       }
     };
     initializeData();
   }, [location.state]);
 
+  // --- NEW FUNCTION: To reset the form with the NEXT invoice number ---
+  const resetFormForNewInvoice = async () => {
+    try {
+      const data = await getNextInvoiceNumber();
+      setInvoiceData({
+        invoiceNumber: data.nextInvoiceNumber,
+        date: formatDateForInput(new Date()), // Today's date by default
+        taxType: 'Local',
+        customerDetails: { name: '', address: '', gstin: '', stateCode: '' },
+        // transportDetails: { vehicleNumber: '' },
+        transportDetails: { vehicleNumber: '', dispatchedThrough: 'Truck' },
+        items: [{ desc: '', hsn: '', qty: 0, price: 0, gstRate: 0, amount: 0 }]
+      });
+    } catch (error) {
+      console.error("Failed to fetch next invoice number");
+    }
+  };
+
+  // Tax and Total Calculation Logic
   useEffect(() => {
     let taxableTotal = 0;
     let totalTaxCalc = 0;
@@ -82,6 +100,8 @@ const InvoiceGenerator = () => {
 
     if (finalTotal > 0) 
       setAmountInWords(toWords.convert(finalTotal));
+    else 
+      setAmountInWords('Zero Rupees'); // Reset words when amount is 0
     
   }, [invoiceData.items, invoiceData.taxType]);
 
@@ -130,28 +150,55 @@ const InvoiceGenerator = () => {
           amountInWords 
       };
       await createInvoice(payload); 
-      if (!isSilent) { setSaveStatus('success'); setTimeout(() => setSaveStatus(null), 3000); }
+      
+      if (!isSilent) { 
+        setSaveStatus('success'); 
+        // After 2 seconds, reset the form for a new invoice (only if we were creating a new one, not in view mode)
+        setTimeout(() => {
+          setSaveStatus(null);
+          resetFormForNewInvoice(); 
+        }, 2000); 
+      }
       return true;
-    } catch (error) { setSaveStatus('error'); return false; } finally { setLoading(false); }
+    } catch (error) { 
+      setSaveStatus('error'); 
+      return false; 
+    } finally { 
+      setLoading(false); 
+    }
   };
 
-  const triggerPrintDialog = useReactToPrint({ contentRef: componentRef, documentTitle: `Invoice-${invoiceData.invoiceNumber}` });
+  const triggerPrintDialog = useReactToPrint({ 
+    contentRef: componentRef, 
+    documentTitle: `Invoice-${invoiceData.invoiceNumber}`,
+    // --- Function run after closing the print dialoug box---
+    onAfterPrint: () => {
+      // If making new invoice and not from view mode, reset the form for next invoice after printing
+      if (!location.state?.invoiceData) {
+        resetFormForNewInvoice();
+      }
+    }
+  });
 
   const handleFinalPrint = async () => {
     if (loading || isPrinting) return;
     setIsPrinting(true);
     if (isViewMode) { triggerPrintDialog(); setIsPrinting(false); return; }
+    
+    // Save to DB first, then print
     const isSaved = await handleSaveInvoice(true);
-    if (isSaved) { triggerPrintDialog(); } else { alert("Error: Could not Save Invoice."); }
+    if (isSaved) { 
+      triggerPrintDialog(); 
+    } else { 
+      alert("Error: Could not Save Invoice."); 
+    }
     setIsPrinting(false);
   };
 
   return (
-    // FIX: Reduced bottom padding here
     <div className="bg-gray-50 pb-2 h-full flex flex-col">
       
       {/* --- Action Header --- */}
-      {/* FIX: Reduced margin-bottom (mb-6 to mb-3) and padding (p-4 to p-2) */}
       <div className="flex flex-wrap items-center justify-between bg-white p-2 md:px-4 md:py-2 rounded-lg border shadow-sm mb-3">
         <h2 className="text-xl font-bold text-gray-800">Invoice Generator</h2>
         <div className="flex gap-2">
@@ -169,12 +216,11 @@ const InvoiceGenerator = () => {
       </div>
 
       {/* Notifications */}
-      {saveStatus === 'success' && <Alert className="mb-2 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>Invoice Saved to DB!</AlertDescription></Alert>}
+      {saveStatus === 'success' && <Alert className="mb-2 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>Invoice Saved to DB! Generating new form...</AlertDescription></Alert>}
       {saveStatus === 'error' && <Alert variant="destructive" className="mb-2"><AlertTitle>Error</AlertTitle><AlertDescription>Failed to process invoice</AlertDescription></Alert>}
       {isViewMode && <Alert className="mb-2 bg-blue-50 border-blue-200 text-blue-800 flex items-center justify-center py-2"><FaLock className="mr-2" /><AlertDescription className="font-bold">View Only Mode</AlertDescription></Alert>}
 
       {/* Split View Layout */}
-      {/* FIX: Gap reduced from gap-6 to gap-3 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
         
         {/* Left Side: Input Form */}
@@ -189,16 +235,25 @@ const InvoiceGenerator = () => {
             isReadOnly={isViewMode}
           />
           <div className="mt-2 flex flex-col sm:flex-row gap-2 justify-end">
-            {!isViewMode && <Button size="sm" onClick={() => handleSaveInvoice(false)} disabled={loading || isPrinting} className="w-full sm:w-auto bg-green-600 hover:bg-green-700">{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaSave className="mr-2" />} Save DB</Button>}
-            <Button size="sm" onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800">{isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaPrint className="mr-2" />} Print / PDF</Button>
+            {!isViewMode && (
+              <Button 
+                size="sm" 
+                onClick={() => handleSaveInvoice(false)} 
+                disabled={loading || isPrinting || saveStatus === 'success'} 
+                className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
+              >
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaSave className="mr-2" />} Save DB
+              </Button>
+            )}
+            <Button size="sm" onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800">
+              {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaPrint className="mr-2" />} Print / PDF
+            </Button>
           </div>
         </div>
 
         {/* Right Side: PDF Preview Container */}
         <div className="lg:col-span-7">
-          {/* FIX: Height calculation adjusted, overall container is slightly taller if needed */}
-          <div className="border shadow-lg bg-gray-300 rounded-lg overflow-auto w-full h-[calc(100vh-140px)]">
-            {/* FIX: Padding around PDF reduced to bare minimum (p-2) so PDF takes maximum space */}
+          <div className="border shadow-lg bg-gray-300 rounded-lg overflow-auto w-full h-[calc(100vh-118px)]">
             <div className="min-w-max p-2">
               <div ref={componentRef} className="mx-auto w-fit shadow-2xl bg-white">
                 <InvoicePreview data={{ ...invoiceData, taxDetails: { totalAmount, ...taxStats }, amountInWords }} />

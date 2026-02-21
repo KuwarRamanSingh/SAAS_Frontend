@@ -95,7 +95,8 @@
 .a4-sheet {
   width: 210mm;
   height: 296mm;
-  background-color: #ffffcc;
+  /* background-color: #ffffcc; */
+  background-color: white;
   border: 2px solid black;
   font-family: Arial, sans-serif;
   font-size: 14px;

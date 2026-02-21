@@ -35,26 +35,22 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
   };
 
   return (
-    // FIX: mb-4 to mb-2
     <Card className={`mb-2 shadow-sm border ${isReadOnly ? 'bg-gray-100' : 'bg-white'}`}>
-      {/* FIX: py-3 to py-2 */}
       <CardHeader className={`${isReadOnly ? "bg-gray-500" : "bg-blue-600"} text-white rounded-t-lg py-2 px-4`}>
         <CardTitle className="text-md font-semibold">{isReadOnly ? "Invoice Details (Locked)" : "Invoice Details"}</CardTitle>
       </CardHeader>
 
-      {/* FIX: p-4 space-y-4 changed to p-3 space-y-3 for tighter fit */}
       <CardContent className="p-3 space-y-3">
 
         {/* Row 1: Invoice No & Date */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1"><Label className="text-xs">Invoice No</Label><Input value={data.invoiceNumber || ''} readOnly className="h-8 bg-gray-200 font-bold text-sm" /></div>
-          <div className="space-y-1"><Label className="text-xs">Date</Label><Input type="date" name="date" value={data.date || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} className={cn("h-8 text-sm", isReadOnly ? "bg-gray-100" : "bg-white")} /></div>
+          <div className="space-y-1"><Label className="text-sm">Invoice No</Label><Input value={data.invoiceNumber || ''} readOnly className="h-8 bg-gray-200 font-bold text-sm" /></div>
+          <div className="space-y-1"><Label className="text-sm">Date</Label><Input type="date" name="date" value={data.date || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} className={cn("h-8 text-sm", isReadOnly ? "bg-gray-100" : "bg-white")} /></div>
         </div>
 
         {/* Tax Type Dropdown */}
-        {/* FIX: p-3 to p-2 */}
         <div className="bg-red-50 p-2 rounded border border-yellow-200">
-          <Label className="mb-1 block text-xs font-bold text-red-800">Tax Type</Label>
+          <Label className="mb-1 block text-sm font-bold text-red-800">Tax Type</Label>
           <Select disabled={isReadOnly} value={data.taxType || 'Local'} onValueChange={(val) => onTaxTypeChange && onTaxTypeChange(val)}>
             <SelectTrigger className="w-full h-8 bg-white text-sm"><SelectValue placeholder="Select Tax Type" /></SelectTrigger>
             <SelectContent>
@@ -68,14 +64,14 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
 
         {/* Customer Details */}
         <div>
-          <h5 className="text-[10px] font-bold text-gray-500 mb-1 uppercase">Customer Details</h5>
+          <h5 className="text-sm font-bold text-gray-500 mb-1 uppercase">Customer Details</h5>
           <div className="grid grid-cols-2 gap-3 mb-2">
-            <div className="space-y-1"><Label className="text-xs">Name</Label><Input className="h-8 text-sm" name="customerDetails.name" value={data.customerDetails.name || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
-            <div className="space-y-1"><Label className="text-xs">GSTIN</Label><Input className="h-8 text-sm" name="customerDetails.gstin" value={data.customerDetails.gstin || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
+            <div className="space-y-1"><Label className="text-sm">Name</Label><Input className="h-8 text-sm" name="customerDetails.name" value={data.customerDetails.name || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
+            <div className="space-y-1"><Label className="text-sm">GSTIN</Label><Input className="h-8 text-sm" name="customerDetails.gstin" value={data.customerDetails.gstin || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
           </div>
           <div className="grid grid-cols-12 gap-3">
-            <div className="col-span-8 space-y-1"><Label className="text-xs">Address</Label><Input className="h-8 text-sm" name="customerDetails.address" value={data.customerDetails.address || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
-            <div className="col-span-4 space-y-1"><Label className="text-xs">State Code</Label><Input className="h-8 text-sm" name="customerDetails.stateCode" value={data.customerDetails.stateCode || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
+            <div className="col-span-8 space-y-1"><Label className="text-sm">Address</Label><Input className="h-8 text-sm" name="customerDetails.address" value={data.customerDetails.address || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
+            <div className="col-span-4 space-y-1"><Label className="text-sm">State Code</Label><Input className="h-8 text-sm" name="customerDetails.stateCode" value={data.customerDetails.stateCode || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div>
           </div>
         </div>
         
@@ -84,8 +80,8 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
         {/* Items List */}
         <div>
           <div className="flex justify-between items-center mb-1">
-            <h5 className="text-[10px] font-bold text-gray-500 uppercase">Items List</h5>
-            {!isReadOnly && <Button size="sm" onClick={onAddItem} className="bg-green-600 hover:bg-green-700 h-6 text-xs px-2"><FaPlus className="mr-1 h-2 w-2" /> Add Item</Button>}
+            <h5 className="text-sm font-bold text-gray-500 uppercase">Items List</h5>
+            {!isReadOnly && <Button size="sm" onClick={onAddItem} className="bg-green-600 hover:bg-green-700 h-6 text-sm px-2"><FaPlus className="mr-1 h-2 w-2" /> Add Item</Button>}
           </div>
 
           <div className="space-y-2">
@@ -94,7 +90,7 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
 
                 {/* 1. Item Name */}
                 <div className="col-span-12 md:col-span-4 space-y-1">
-                  {index === 0 && <Label className="text-[10px]">Item Name</Label>}
+                  {index === 0 && <Label className="text-xs">Item Name</Label>}
                   {isReadOnly ? <Input className="h-7 text-xs" value={item.desc} readOnly disabled /> : (
                     <Popover>
                       <PopoverTrigger asChild>
@@ -128,25 +124,25 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
 
                 {/* 2. HSN */}
                 <div className="col-span-3 md:col-span-1 space-y-1">
-                  {index === 0 && <Label className="text-[10px]">HSN</Label>}
+                  {index === 0 && <Label className="text-xs">HSN</Label>}
                   <Input className="h-7 text-xs px-1" placeholder="HSN" value={item.hsn || ''} onChange={(e) => onItemChange(index, 'hsn', e.target.value)} readOnly={isReadOnly} disabled={isReadOnly} />
                 </div>
 
                 {/* 3. Price */}
                 <div className="col-span-3 md:col-span-2 space-y-1">
-                  {index === 0 && <Label className="text-[10px]">Price</Label>}
+                  {index === 0 && <Label className="text-xs">Price</Label>}
                   <Input className="h-7 text-xs px-1" type="number" placeholder="₹" value={item.price || ''} onChange={(e) => onItemChange(index, 'price', e.target.value)} readOnly={isReadOnly} disabled={isReadOnly} />
                 </div>
 
                 {/* 4. GST % */}
                 <div className="col-span-3 md:col-span-2 space-y-1">
-                  {index === 0 && <Label className="text-[10px]">GST%</Label>}
+                  {index === 0 && <Label className="text-xs">GST%</Label>}
                   <Input className="h-7 text-xs px-1" type="number" placeholder="%" value={item.gstRate} onChange={(e) => onItemChange(index, 'gstRate', e.target.value)} readOnly={isReadOnly} disabled={isReadOnly} />
                 </div>
 
                 {/* 5. Qty */}
                 <div className="col-span-2 md:col-span-2 space-y-1">
-                  {index === 0 && <Label className="text-[10px]">Qty</Label>}
+                  {index === 0 && <Label className="text-xs">Qty</Label>}
                   <Input className="h-7 text-xs px-1" type="number" placeholder="0" value={item.qty || ''} onChange={(e) => onItemChange(index, 'qty', e.target.value)} readOnly={isReadOnly} disabled={isReadOnly} />
                 </div>
 
@@ -164,8 +160,38 @@ const InvoiceForm = ({ data, onChange, onTaxTypeChange, onAddItem, onDeleteItem,
 
         {/* Transport */}
         <div>
-          <h5 className="text-[10px] font-bold text-gray-500 mb-1 uppercase">Transport</h5>
-          <div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label className="text-xs">Vehicle No.</Label><Input className="h-8 text-sm" name="transportDetails.vehicleNumber" value={data.transportDetails.vehicleNumber || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} /></div></div>
+          <h5 className="text-sm font-bold text-gray-500 mb-1 uppercase">Transport</h5>
+          {/* CHANGED: Added Dispatched Through Dropdown */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+                <Label className="text-sm">Dispatched Through</Label>
+                <Select 
+                    disabled={isReadOnly} 
+                    value={data.transportDetails?.dispatchedThrough || 'Truck'} 
+                    onValueChange={(val) => {
+                        // Custom event creation to match existing onChange logic
+                        const e = { target: { name: 'transportDetails.dispatchedThrough', value: val } };
+                        onChange(e);
+                    }}
+                >
+                    <SelectTrigger className="w-full h-8 bg-white text-sm"><SelectValue placeholder="Select mode" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Truck">Truck</SelectItem>
+                        <SelectItem value="Train">Train</SelectItem>
+                        <SelectItem value="Courier">Courier</SelectItem>
+                        <SelectItem value="Air">Air</SelectItem>
+                        <SelectItem value="Ship">Ship</SelectItem>
+                        <SelectItem value="Hand Delivery">Hand Delivery</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            
+            <div className="space-y-1">
+                <Label className="text-sm">Vehicle / GR No.</Label>
+                <Input className="h-8 text-sm" name="transportDetails.vehicleNumber" value={data.transportDetails.vehicleNumber || ''} onChange={onChange} readOnly={isReadOnly} disabled={isReadOnly} placeholder="e.g. UP65 AB 1234" />
+            </div>
+          </div>
         </div>
       </CardContent>
     </Card>
