@@ -4,13 +4,12 @@
  * Uses the native fetch API.
  */
 
-const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000/api'
-  : 'https://sk-fishnet-be.pigo-pi.com/api';
-// const API_BASE_URL = import.meta.env.PROD 
-//   ? 'https://sk-fishnet-be.pigo-pi.com/api' 
-//   : 'http://localhost:5000/api';
+
+const API_BASE_URL = import.meta.env.PROD 
+  ? 'https://sk-fishnet-be.pigo-pi.com/api' 
+  : 'http://localhost:5000/api';
 // const API_BASE_URL = 'http://localhost:5000/api';
+
 
 /**
  * Generic helper function to handle fetch requests with error handling.
@@ -75,3 +74,41 @@ export const cancelInvoice = async (id) => {
 };
 
 
+//----- Employee Services  -----
+
+
+export const getAllEmployees = async () => {
+  return await request('/employees');
+};
+
+export const getEmployeeById = async (id) => {
+  return await request(`/employees/${id}`);
+};
+
+export const createEmployee = async (employeeData) => {
+  return await request('/employees', {
+    method: 'POST',
+    body: JSON.stringify(employeeData),
+  });
+};
+
+export const updateEmployee = async (id, employeeData) => {
+  return await request(`/employees/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(employeeData),
+  });
+};
+
+export const deleteEmployee = async (id) => {
+  return await request(`/employees/${id}`, {
+    method: 'DELETE',
+  });
+};
+
+// Add Transaction (Advance, Salary adjustment, etc.)
+export const addEmployeeTransaction = async (id, transactionData) => {
+  return await request(`/employees/${id}/transaction`, {
+    method: 'POST',
+    body: JSON.stringify(transactionData),
+  });
+};

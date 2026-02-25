@@ -4,10 +4,8 @@ const InvoicePreview = ({ data }) => {
   const { invoiceNumber = '', date = '', customerDetails = {}, transportDetails = {}, items = [], taxDetails = {}, amountInWords = '' } = data || {};
 
   return (
-    // FIX: 'flex justify-center' aur 'min-h-screen' hata diya gaya hai. 
-    // Iski wajah se hi choti screen par left side cut ho raha tha.
     <div className="invoice-wrapper">
-      <div className="a4-sheet bg-[#ffffcc]">
+      <div className="a4-sheet">
         
         {/* Header */}
         <div className="flex items-center border-b border-black px-4 py-2 text-xs font-bold">
@@ -17,16 +15,14 @@ const InvoicePreview = ({ data }) => {
         </div>
         <div className="text-center border-b border-black py-3">
           <h1 className="font-black text-4xl uppercase tracking-wider" style={{ fontFamily: 'Times New Roman, serif' }}>S.K. FISHNET</h1>
-          {/* <p className="m-0 text-sm font-semibold">Address:- Brahampur Chaurasata, Dist-Buxar, Bihar, Pin-802112</p> */}
-          {/* <p className="m-0 text-sm font-semibold">Address:- Prayagraj Uttar Pradesh</p> */}
-          <p className="m-0 text-sm font-semibold">Address:- CHECKING ERROR !!!!</p>
-
+          <p className="m-0 text-sm font-semibold">Address:- Brahampur Chaurasata, Dist-Buxar, Bihar, Pin-802112</p>
+          {/* <p className="m-0 text-sm font-semibold">Address:- Prayagraj</p> */}
         </div>
         
         {/* Metadata */}
         <div className="flex border-b border-black">
           <div className="w-1/2 border-r border-black px-2 py-1"><strong>Invoice No.: </strong><span className="text-red-600 font-bold">{invoiceNumber}</span></div>
-          <div className="w-1/2 px-2 py-1 text-right"><strong>Date: </strong>{date ? new Date(date).toLocaleDateString('en-GB') : ''}</div>
+          <div className="w-1/2 px-2 py-1 text-left"><strong>Date: </strong>{date ? new Date(date).toLocaleDateString('en-GB') : ''}</div>
         </div>
         
         {/* Customer Details */}

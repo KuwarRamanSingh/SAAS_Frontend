@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { createProduct, getAllProducts } from '../services/api';
 import { Loader2, Plus, Search } from "lucide-react";
-import Pagination from '../components/Pagination'; // Imported Pagination here
+import Pagination from '../components/Pagination'; 
 
 const ProductManager = () => {
     const [products, setProducts] = useState([]);
@@ -16,13 +16,12 @@ const ProductManager = () => {
     // --- Search & Pagination States ---
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 5; // show 5 product per page
+    const ITEMS_PER_PAGE = 12; // CHANGED: Show 12 products per page to fill height
 
     useEffect(() => {
         fetchProducts();
     }, []);
 
-    // If user is tying something in search then send them to first page
     useEffect(() => {
         setCurrentPage(1);
     }, [searchQuery]);
@@ -46,103 +45,103 @@ const ProductManager = () => {
         }
     };
 
-    // --- SEARCH & PAGINATION LOGIC ---
-    // 1. Fist filter according to pagination logic
     const filteredProducts = products.filter(p => 
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.hsn.includes(searchQuery)
     );
 
-    // 2. Calculate total pages
     const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-
-    // 3. Slice (cut) data according to current page
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const currentProducts = filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
     return (
-        <div className="container mx-auto p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Left: Add Product Form */}
-            <Card className="md:col-span-1 h-fit">
-                <CardHeader className="bg-slate-900 text-white rounded-t-lg">
-                    <CardTitle>Add New Item</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 p-4">
-                    <div className="space-y-1">
-                        <Label>Item Name</Label>
-                        <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g. Nylon Rope" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
+        // CHANGED: Outer wrapper matched with InvoiceGenerator
+        <div className="bg-gray-50 p-2 md:p-3 h-full flex flex-col">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+                
+                {/* Left: Add Product Form */}
+                <Card className="lg:col-span-4 h-fit shadow-sm border">
+                    <CardHeader className="bg-slate-900 text-white rounded-t-lg py-3 px-4">
+                        <CardTitle className="text-md font-semibold">Add New Item</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 p-4">
                         <div className="space-y-1">
-                            <Label>HSN Code</Label>
-                            <Input value={formData.hsn} onChange={e => setFormData({...formData, hsn: e.target.value})} placeholder="1234" />
+                            <Label className="text-sm">Item Name</Label>
+                            <Input className="h-9 text-sm" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g. Nylon Rope" />
                         </div>
-                        <div className="space-y-1">
-                            <Label>GST Rate (%)</Label>
-                            <Input type="number" value={formData.rate} onChange={e => setFormData({...formData, rate: e.target.value})} placeholder="18" />
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                                <Label className="text-sm">HSN Code</Label>
+                                <Input className="h-9 text-sm" value={formData.hsn} onChange={e => setFormData({...formData, hsn: e.target.value})} placeholder="1234" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-sm">GST Rate (%)</Label>
+                                <Input className="h-9 text-sm" type="number" value={formData.rate} onChange={e => setFormData({...formData, rate: e.target.value})} placeholder="18" />
+                            </div>
                         </div>
-                    </div>
-                    <Button onClick={handleSave} disabled={loading} className="w-full bg-green-600 hover:bg-green-700">
-                        {loading ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> Save Product</>}
-                    </Button>
-                </CardContent>
-            </Card>
+                        <Button onClick={handleSave} disabled={loading} className="w-full bg-green-600 hover:bg-green-700 h-9">
+                            {loading ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> Save Product</>}
+                        </Button>
+                    </CardContent>
+                </Card>
 
-            {/* Right: Product List with Search & Pagination */}
-            <Card className="md:col-span-2 flex flex-col h-full">
-                <CardHeader className="pb-3">
-                    <div className="flex justify-between items-center">
-                        <CardTitle>Product List</CardTitle>
-                        {/* Search Bar */}
-                        <div className="relative w-64">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                            <Input 
-                                placeholder="Search by name or HSN..." 
-                                className="pl-9 h-9"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                {/* Right: Product List with Search & Pagination */}
+                <Card className="lg:col-span-8 flex flex-col h-full shadow-sm border">
+                    <CardHeader className="py-3 px-4 border-b">
+                        <div className="flex justify-between items-center">
+                            <CardTitle className="text-md font-semibold text-blue-700">Product List</CardTitle>
+                            <div className="relative w-64">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+                                <Input 
+                                    placeholder="Search by name or HSN..." 
+                                    className="pl-9 h-9 text-sm"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    </CardHeader>
+                    
+                    <CardContent className="flex-1 flex flex-col p-3">
+                        <div className="border rounded-md flex-1 overflow-auto bg-white">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="bg-gray-50">
+                                        <TableHead>Name</TableHead>
+                                        <TableHead>HSN</TableHead>
+                                        <TableHead>GST (%)</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {currentProducts.length > 0 ? (
+                                        currentProducts.map((p) => (
+                                            <TableRow key={p._id}>
+                                                <TableCell className="font-medium text-sm">{p.name}</TableCell>
+                                                <TableCell className="text-sm">{p.hsn}</TableCell>
+                                                <TableCell className="text-sm">{p.rate}%</TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={3} className="h-24 text-center text-gray-500 text-sm">
+                                                No products found.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
+                        
+                        <div className="mt-2">
+                            <Pagination 
+                                currentPage={currentPage} 
+                                totalPages={totalPages} 
+                                onPageChange={setCurrentPage} 
                             />
                         </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="flex-1 flex flex-col">
-                    <div className="border rounded-md flex-1">
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="bg-gray-50">
-                                    <TableHead>Name</TableHead>
-                                    <TableHead>HSN</TableHead>
-                                    <TableHead>GST (%)</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {currentProducts.length > 0 ? (
-                                    currentProducts.map((p) => (
-                                        <TableRow key={p._id}>
-                                            <TableCell className="font-medium">{p.name}</TableCell>
-                                            <TableCell>{p.hsn}</TableCell>
-                                            <TableCell>{p.rate}%</TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={3} className="h-24 text-center text-gray-500">
-                                            No products found.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
-                    
-                    {/* Pagination Component */}
-                    <Pagination 
-                        currentPage={currentPage} 
-                        totalPages={totalPages} 
-                        onPageChange={setCurrentPage} 
-                    />
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 };

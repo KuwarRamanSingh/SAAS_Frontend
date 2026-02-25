@@ -7,6 +7,8 @@ import DashboardLayout from './layouts/DashboardLayout';
 import InvoiceGenerator from './pages/InvoiceGenerator';
 import InvoiceList from './pages/InvoiceList';
 import ProductManager from './pages/ProductManager';
+import EmployeeManager from './pages/EmployeeManager';
+import EmployeeProfile from './pages/EmployeeProfile';
 
 /**
  * Placeholder Component for modules under development.
@@ -31,12 +33,14 @@ function App() {
           <Route path="/invoices" element={<InvoiceGenerator />} /> 
           <Route path="/invoices/history" element={<InvoiceList />} /> 
           <Route path="/invoices/products" element={<ProductManager />} /> 
+          <Route path="/employee" element={<EmployeeManager />} />
+          <Route path="/employee/:id" element={<EmployeeProfile />} />    // added for employee profile page
 
           {/* --- Other Sidebar Modules --- */}
           <Route path="/tasks" element={<PlaceholderPage title="Task Management" />} />
           <Route path="/payment" element={<PlaceholderPage title="Manage your Payment" />} />
           <Route path="/docs" element={<PlaceholderPage title="Document Library" />} />
-          <Route path="/employee" element={<PlaceholderPage title="Employee Directory" />} />
+          {/* <Route path="/employee" element={<PlaceholderPage title="Employee Directory" />} /> */}
           
         </Routes>
       </DashboardLayout>
