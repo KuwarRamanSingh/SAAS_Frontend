@@ -15,8 +15,8 @@ const InvoicePreview = ({ data }) => {
         </div>
         <div className="text-center border-b border-black py-3">
           <h1 className="font-black text-4xl uppercase tracking-wider" style={{ fontFamily: 'Times New Roman, serif' }}>S.K. FISHNET</h1>
-          <p className="m-0 text-sm font-semibold">Address:- Brahampur Chaurasata, Dist-Buxar, Bihar, Pin-802112</p>
-          {/* <p className="m-0 text-sm font-semibold">Address:- Prayagraj</p> */}
+          {/* <p className="m-0 text-sm font-semibold">Address:- Brahampur Chaurasata, Dist-Buxar, Bihar, Pin-802112</p> */}
+          <p className="m-0 text-sm font-semibold">Address:- Prayagraj</p>
         </div>
         
         {/* Metadata */}
