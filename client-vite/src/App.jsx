@@ -9,6 +9,8 @@ import InvoiceList from './pages/InvoiceList';
 import ProductManager from './pages/ProductManager';
 import EmployeeManager from './pages/EmployeeManager';
 import EmployeeProfile from './pages/EmployeeProfile';
+import PaymentManager from './pages/PaymentManager';  // Importing the PaymentManager component for the payment route
+import VendorProfile from './pages/VendorProfile';    // Importing vendor profile from whom the supply is getting recieved
 
 /**
  * Placeholder Component for modules under development.
@@ -35,10 +37,12 @@ function App() {
           <Route path="/invoices/products" element={<ProductManager />} /> 
           <Route path="/employee" element={<EmployeeManager />} />
           <Route path="/employee/:id" element={<EmployeeProfile />} />    // added for employee profile page
+          <Route path="/payment" element={<PaymentManager />} />   // added for payment management page
+          <Route path="/payment/vendor/:id" element={<VendorProfile />} />    // added for the vendor profile page
 
           {/* --- Other Sidebar Modules --- */}
           <Route path="/tasks" element={<PlaceholderPage title="Task Management" />} />
-          <Route path="/payment" element={<PlaceholderPage title="Manage your Payment" />} />
+          {/* <Route path="/payment" element={<PlaceholderPage title="Manage your Payment" />} /> */}
           <Route path="/docs" element={<PlaceholderPage title="Document Library" />} />
           {/* <Route path="/employee" element={<PlaceholderPage title="Employee Directory" />} /> */}
           

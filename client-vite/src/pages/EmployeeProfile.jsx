@@ -199,8 +199,8 @@ const EmployeeProfile = () => {
                             <div className="flex justify-between items-center border-b border-blue-200 pb-1">
                                 <h4 className="text-sm font-bold text-blue-800 flex items-center gap-1"><ShieldCheck className="h-4 w-4"/> KYC & Bank</h4>
                                 <select className="h-6 rounded border bg-white text-xs px-1 font-semibold" value={profileData.kyc.status} onChange={e => handleKycChange('status', e.target.value)}>
-                                    <option value="Pending">⏳ Pending</option>
-                                    <option value="Verified">✅ Verified</option>
+                                    <option value="Pending"> Pending</option>
+                                    <option value="Verified"> Verified</option>
                                 </select>
                             </div>
                             <div className="grid grid-cols-2 gap-2">

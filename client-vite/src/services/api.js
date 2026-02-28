@@ -112,3 +112,38 @@ export const addEmployeeTransaction = async (id, transactionData) => {
     body: JSON.stringify(transactionData),
   });
 };
+
+// ----------Payment / Inventory Services  ----------
+
+export const getAllVendors = async () => {
+  return await request('/payments/vendors');
+};
+
+export const getVendorById = async (id) => {
+  return await request(`/payments/vendors/${id}`);
+};
+
+export const createVendor = async (vendorData) => {
+  return await request('/payments/vendors', {
+    method: 'POST',
+    body: JSON.stringify(vendorData),
+  });
+};
+
+export const addVendorTransaction = async (id, transactionData) => {
+  return await request(`/payments/vendors/${id}/transaction`, {
+    method: 'POST',
+    body: JSON.stringify(transactionData),
+  });
+};
+
+export const getCombinedSalesLedger = async () => {
+  return await request('/payments/sales-ledger');
+};
+
+export const addManualSale = async (saleData) => {
+  return await request('/payments/sales-ledger/manual', {
+    method: 'POST',
+    body: JSON.stringify(saleData),
+  });
+};
