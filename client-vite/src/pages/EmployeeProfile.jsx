@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, ShieldCheck, Wallet, History, Plus, User } from "lucide-react";
 
 import { getEmployeeById, updateEmployee, addEmployeeTransaction } from '../services/api';
+import { formatDateTime } from '../utils/formatters';
 
 const EmployeeProfile = () => {
     const { id } = useParams(); 
@@ -17,7 +18,6 @@ const EmployeeProfile = () => {
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
     
-    // Combined State for all Profile & KYC info
     const [profileData, setProfileData] = useState({
         name: '', phone: '', email: '', role: '',
         fatherName: '', motherName: '', age: '', gender: '',
@@ -28,9 +28,8 @@ const EmployeeProfile = () => {
     
     const [savingProfile, setSavingProfile] = useState(false);
 
-    // Transaction Form State
     const [txnData, setTxnData] = useState({
-        type: 'Advance Given', amount: '', description: '', date: new Date().toISOString().split('T')[0]
+        type: 'Advance Given', amount: '', description: '', date: new Date().toISOString().slice(0, 16)
     });
     const [savingTxn, setSavingTxn] = useState(false);
 
@@ -42,8 +41,6 @@ const EmployeeProfile = () => {
         try {
             const data = await getEmployeeById(id);
             setEmployee(data);
-            
-            // Map data to profile state for editing
             setProfileData({
                 name: data.name || '', phone: data.phone || '', email: data.email || '', role: data.role || '',
                 fatherName: data.fatherName || '', motherName: data.motherName || '', age: data.age || '', gender: data.gender || '',
@@ -51,9 +48,7 @@ const EmployeeProfile = () => {
                 referenceName: data.referenceName || '', referencePhone: data.referencePhone || '', referenceRelation: data.referenceRelation || '',
                 kyc: data.kyc || { aadharNumber: '', panNumber: '', bankName: '', accountNumber: '', ifscCode: '', status: 'Pending' }
             });
-
         } catch (error) {
-            console.error("Failed to fetch employee", error);
             alert("Employee not found!");
             navigate('/employee');
         } finally {
@@ -61,7 +56,6 @@ const EmployeeProfile = () => {
         }
     };
 
-    // --- Save All Profile & KYC Updates ---
     const handleUpdateProfile = async () => {
         setSavingProfile(true);
         try {
@@ -75,17 +69,17 @@ const EmployeeProfile = () => {
         }
     };
 
-    // Handle Nested State changes (for KYC)
     const handleKycChange = (field, value) => {
         setProfileData(prev => ({ ...prev, kyc: { ...prev.kyc, [field]: value } }));
     };
 
-    // --- Add Transaction (Khata) Logic ---
     const handleAddTransaction = async () => {
-        if (!txnData.amount || Number(txnData.amount) <= 0) return alert("Enter a valid amount");
+        if (!txnData.amount || Number(txnData.amount) === 0) return alert("Enter a valid amount");
         setSavingTxn(true);
         try {
-            await addEmployeeTransaction(id, txnData);
+            // Force amount to be positive before sending
+            const sanitizedData = { ...txnData, amount: Math.abs(Number(txnData.amount)) };
+            await addEmployeeTransaction(id, sanitizedData);
             setTxnData({ ...txnData, amount: '', description: '' }); 
             fetchEmployeeDetails(); 
         } catch (error) {
@@ -115,10 +109,11 @@ const EmployeeProfile = () => {
                 
                 <div className="text-right flex items-center gap-2">
                     <span className="text-sm font-semibold text-gray-600 hidden sm:inline">Khata Balance:</span>
-                    {employee.outstandingBalance > 0 ? (
-                        <Badge className="bg-red-100 text-red-700 hover:bg-red-200 text-sm px-3 py-1">Udhar: ₹{employee.outstandingBalance}</Badge>
-                    ) : employee.outstandingBalance < 0 ? (
-                        <Badge className="bg-green-100 text-green-700 hover:bg-green-200 text-sm px-3 py-1">Advance: ₹{Math.abs(employee.outstandingBalance)}</Badge>
+                    {/* LOGIC UPDATED: Negative balance means Admin's cash went out -> Advance/Udhar (RED) */}
+                    {employee.outstandingBalance < 0 ? (
+                        <Badge className="bg-red-100 text-red-700 hover:bg-red-200 text-sm px-3 py-1">Udhar / Advance Given: ₹{Math.abs(employee.outstandingBalance)}</Badge>
+                    ) : employee.outstandingBalance > 0 ? (
+                        <Badge className="bg-green-100 text-green-700 hover:bg-green-200 text-sm px-3 py-1">Admin Ke Paas Jama: ₹{employee.outstandingBalance}</Badge>
                     ) : (
                         <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-200 text-sm px-3 py-1">Settled: ₹0</Badge>
                     )}
@@ -128,7 +123,7 @@ const EmployeeProfile = () => {
             {/* --- MAIN CONTENT (Grid Split) --- */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 overflow-hidden">
                 
-                {/* LEFT: Employee Kundli (Scrollable) */}
+                {/* LEFT: Employee Data */}
                 <Card className="lg:col-span-4 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
                     <CardHeader className="bg-slate-50 border-b py-3 px-4 flex flex-row items-center gap-2 shrink-0">
                         <User className="h-5 w-5 text-blue-600" />
@@ -137,7 +132,7 @@ const EmployeeProfile = () => {
                     
                     <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-6">
                         
-                        {/* Personal & Contact Section */}
+                        {/* Personal Details */}
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold text-gray-700 border-b pb-1">Personal Details</h4>
                             <div className="grid grid-cols-2 gap-2">
@@ -152,7 +147,7 @@ const EmployeeProfile = () => {
                                 <div className="space-y-1">
                                     <Label className="text-xs text-gray-500">Age & Gender</Label>
                                     <div className="flex gap-1">
-                                        <Input className="h-8 text-sm w-12 text-center px-1" value={profileData.age} onChange={e => setProfileData({...profileData, age: e.target.value})} placeholder="Age" />
+                                        <Input className="h-8 text-sm w-12 text-center px-1" type="number" value={profileData.age} onChange={e => setProfileData({...profileData, age: e.target.value})} placeholder="Age" />
                                         <select className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
                                             value={profileData.gender} onChange={e => setProfileData({...profileData, gender: e.target.value})}>
                                             <option value="">Sex</option><option value="Male">M</option><option value="Female">F</option>
@@ -169,7 +164,7 @@ const EmployeeProfile = () => {
                             </div>
                         </div>
 
-                        {/* Address Section */}
+                        {/* Address Info */}
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold text-gray-700 border-b pb-1">Address Info</h4>
                             <div className="space-y-2">
@@ -182,7 +177,7 @@ const EmployeeProfile = () => {
                             </div>
                         </div>
 
-                        {/* Emergency Section */}
+                        {/* Emergency Contact */}
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold text-red-700 border-b border-red-200 pb-1">Emergency Contact</h4>
                             <div className="grid grid-cols-2 gap-2">
@@ -194,7 +189,7 @@ const EmployeeProfile = () => {
                             </div>
                         </div>
 
-                        {/* KYC & Bank Section */}
+                        {/* KYC & Bank */}
                         <div className="space-y-3 bg-blue-50/50 p-2 rounded-md border border-blue-100">
                             <div className="flex justify-between items-center border-b border-blue-200 pb-1">
                                 <h4 className="text-sm font-bold text-blue-800 flex items-center gap-1"><ShieldCheck className="h-4 w-4"/> KYC & Bank</h4>
@@ -229,7 +224,6 @@ const EmployeeProfile = () => {
 
                     </CardContent>
 
-                    {/* Fixed Save Button for entire profile */}
                     <div className="p-3 border-t bg-white shrink-0">
                         <Button onClick={handleUpdateProfile} disabled={savingProfile} className="w-full bg-slate-800 hover:bg-slate-900 h-10">
                             {savingProfile ? <Loader2 className="animate-spin h-4 w-4" /> : "Save All Details"}
@@ -237,7 +231,7 @@ const EmployeeProfile = () => {
                     </div>
                 </Card>
 
-                {/* RIGHT: Khata (Ledger) - Unchanged */}
+                {/* RIGHT: Khata (Ledger) */}
                 <Card className="lg:col-span-8 flex flex-col h-full shadow-sm border overflow-hidden min-h-0">
                     <CardHeader className="bg-slate-50 border-b py-3 px-4 flex flex-row items-center gap-2 shrink-0">
                         <Wallet className="h-5 w-5 text-green-600" />
@@ -249,8 +243,8 @@ const EmployeeProfile = () => {
                         {/* Add New Transaction Form */}
                         <div className="bg-gray-100 p-3 rounded-lg border border-gray-200 mb-3 flex flex-col sm:flex-row gap-2 items-end shrink-0">
                             <div className="w-full sm:w-[130px] space-y-1">
-                                <Label className="text-xs text-gray-600">Date</Label>
-                                <Input type="date" className="h-9 text-sm bg-white" value={txnData.date} onChange={e => setTxnData({ ...txnData, date: e.target.value })} />
+                                <Label className="text-xs text-gray-600">Date & Time</Label>
+                                <Input type="datetime-local" className="h-9 text-sm bg-white" value={txnData.date} onChange={e => setTxnData({ ...txnData, date: e.target.value })} />
                             </div>
                             <div className="w-full sm:w-[160px] space-y-1">
                                 <Label className="text-xs text-gray-600">Entry Type</Label>
@@ -287,7 +281,7 @@ const EmployeeProfile = () => {
                             <Table>
                                 <TableHeader className="bg-gray-50 sticky top-0 z-10 shadow-sm">
                                     <TableRow>
-                                        <TableHead className="whitespace-nowrap py-2">Date</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2">Date & Time</TableHead>
                                         <TableHead className="whitespace-nowrap py-2">Type</TableHead>
                                         <TableHead className="whitespace-nowrap py-2">Description</TableHead>
                                         <TableHead className="whitespace-nowrap py-2 text-right">Amount (₹)</TableHead>
@@ -297,23 +291,25 @@ const EmployeeProfile = () => {
                                     {employee.transactions && employee.transactions.length > 0 ? (
                                         [...employee.transactions].reverse().map((txn, index) => (
                                             <TableRow key={index} className="hover:bg-gray-50">
-                                                <TableCell className="text-sm whitespace-nowrap text-gray-600 py-2">
-                                                    {new Date(txn.date).toLocaleDateString('en-GB')}
+                                                <TableCell className="text-xs font-medium whitespace-nowrap text-gray-700 py-2">
+                                                    {formatDateTime(txn.date)}
                                                 </TableCell>
                                                 <TableCell className="text-sm whitespace-nowrap py-2">
                                                     <Badge variant="outline" className={
-                                                        txn.type === 'Advance Given' ? 'bg-red-50 text-red-700 border-red-200' :
-                                                            txn.type === 'Salary Paid' ? 'bg-green-50 text-green-700 border-green-200' :
+                                                        txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? 'bg-red-50 text-red-700 border-red-200' :
+                                                            txn.type === 'Deduction' ? 'bg-green-50 text-green-700 border-green-200' :
                                                                 'bg-gray-50 text-gray-700 border-gray-200'
                                                     }>
                                                         {txn.type}
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-sm text-gray-700 py-2">{txn.description || '-'}</TableCell>
-                                                <TableCell className={`text-sm font-semibold text-right py-2 ${txn.type === 'Advance Given' ? 'text-red-600' :
-                                                        (txn.type === 'Salary Paid' || txn.type === 'Deduction') ? 'text-green-600' : 'text-gray-600'
-                                                    }`}>
-                                                    {txn.type === 'Advance Given' ? '- ' : (txn.type === 'Salary Paid' || txn.type === 'Deduction') ? '+ ' : ''}₹{txn.amount}
+                                                <TableCell className={`text-sm font-semibold text-right py-2 ${
+                                                    txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? 'text-red-600' :
+                                                    txn.type === 'Deduction' ? 'text-green-600' : 'text-gray-600'
+                                                }`}>
+                                                    {/* DOUBLE MINUS FIX*/}
+                                                    {txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? '- ' : txn.type === 'Deduction' ? '+ ' : ''}₹{Math.abs(txn.amount)}
                                                 </TableCell>
                                             </TableRow>
                                         ))
