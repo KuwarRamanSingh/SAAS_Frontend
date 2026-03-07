@@ -147,3 +147,9 @@ export const addManualSale = async (saleData) => {
     body: JSON.stringify(saleData),
   });
 };
+
+// ------------- Dashboard Services ----------- //
+
+export const getDashboardStats = async () => {
+  return await request('/dashboard/stats');
+}

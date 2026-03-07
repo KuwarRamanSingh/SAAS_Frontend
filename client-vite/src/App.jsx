@@ -11,6 +11,7 @@ import EmployeeManager from './pages/EmployeeManager';
 import EmployeeProfile from './pages/EmployeeProfile';
 import PaymentManager from './pages/PaymentManager';  // Importing the PaymentManager component for the payment route
 import VendorProfile from './pages/VendorProfile';    // Importing vendor profile from whom the supply is getting recieved
+import Dashboard from './pages/Dashboard';     // importing dashboard page on which the graph abd other analytics will be visible
 
 /**
  * Placeholder Component for modules under development.
@@ -29,7 +30,8 @@ function App() {
         <Routes>
           
           {/* Main Dashboard is now on the root '/' route */}
-          <Route path="/" element={<PlaceholderPage title="Dashboard Analytics" />} />
+          {/* <Route path="/" element={<PlaceholderPage title="Dashboard Analytics" />} /> */}
+          <Route path="/" element={<Dashboard/>} />
 
           {/* --- Core Billing Hub Routes --- */}
           <Route path="/invoices" element={<InvoiceGenerator />} /> 

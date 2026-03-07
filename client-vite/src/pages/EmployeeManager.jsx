@@ -22,8 +22,12 @@ const EmployeeManager = () => {
         referenceName: '', referencePhone: '', referenceRelation: ''
     };
     const [formData, setFormData] = useState(defaultForm);
-    const [loading, setLoading] = useState(false);
-    const [showAdvanced, setShowAdvanced] = useState(false); // Toggle for extra fields
+    
+    // --- DIFFERENT LOADING STATES FOR DIFFERENT OPERATIONS ---
+    const [saving, setSaving] = useState(false); // For Save button
+    const [fetchingList, setFetchingList] = useState(true); // For table
+
+    const [showAdvanced, setShowAdvanced] = useState(false); 
     const navigate = useNavigate();
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -39,17 +43,20 @@ const EmployeeManager = () => {
     }, [searchQuery]);
 
     const fetchEmployees = async () => {
+        setFetchingList(true); 
         try {
             const data = await getAllEmployees();
             setEmployees(data);
         } catch (error) {
             console.error("Failed to fetch employees", error);
+        } finally {
+            setFetchingList(false);
         }
     };
 
     const handleSave = async () => {
         if (!formData.name || !formData.phone) return alert("Name and Phone are required fields!");
-        setLoading(true);
+        setSaving(true); 
         try {
             await createEmployee(formData);
             await fetchEmployees(); 
@@ -58,7 +65,7 @@ const EmployeeManager = () => {
         } catch (error) {
             alert("Failed to add employee");
         } finally {
-            setLoading(false);
+            setSaving(false); 
         }
     };
 
@@ -76,8 +83,7 @@ const EmployeeManager = () => {
         <div className="bg-gray-50 p-2 md:p-3 h-full flex flex-col">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 overflow-hidden">
                 
-                {/* Left: Add Employee Form (Scrollable) */}
-                {/* <Card className="lg:col-span-5 h-full flex flex-col shadow-sm border"> */}
+                {/* Left: Add Employee Form */}
                 <Card className="lg:col-span-5 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
                     <CardHeader className="bg-slate-900 text-white py-3 px-4 flex flex-row items-center justify-between sticky top-0 z-10 shrink-0">
                         <div className="flex items-center gap-2">
@@ -86,9 +92,8 @@ const EmployeeManager = () => {
                         </div>
                     </CardHeader>
                     
-                    {/* Make Content Area Scrollable */}
                     <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar">
-                        {/* 1. Basic Details */}
+                        {/* Basic Details */}
                         <div className="space-y-3 mb-4">
                             <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Basic Details</h4>
                             <div className="grid grid-cols-2 gap-2">
@@ -107,7 +112,6 @@ const EmployeeManager = () => {
                             </div>
                         </div>
 
-                        {/* Toggle Button for More Details */}
                         <div 
                             className="flex items-center justify-center gap-1 text-xs text-gray-500 cursor-pointer hover:text-blue-600 mb-3 bg-gray-100 py-1.5 rounded"
                             onClick={() => setShowAdvanced(!showAdvanced)}
@@ -115,11 +119,10 @@ const EmployeeManager = () => {
                             {showAdvanced ? <><ChevronUp className="h-4 w-4"/> Hide Details</> : <><ChevronDown className="h-4 w-4"/> Fill Full Form (Optional)</>}
                         </div>
 
-                        {/* Advanced Fields (Hidden by default) */}
+                        {/* Advanced Fields */}
                         {showAdvanced && (
                             <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
                                 
-                                {/* 2. Personal Info */}
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Personal Info</h4>
                                     <div className="grid grid-cols-2 gap-2">
@@ -147,7 +150,6 @@ const EmployeeManager = () => {
                                     </div>
                                 </div>
 
-                                {/* 3. Address Info */}
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Address & Contact</h4>
                                     <div className="grid grid-cols-2 gap-2">
@@ -182,7 +184,6 @@ const EmployeeManager = () => {
                                     </div>
                                 </div>
 
-                                {/* 4. Emergency / Reference Info */}
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-bold text-red-800 border-b pb-1 border-red-200">Emergency / Reference</h4>
                                     <div className="grid grid-cols-2 gap-2">
@@ -205,10 +206,10 @@ const EmployeeManager = () => {
                         
                     </CardContent>
                     
-                    {/* Fixed Footer for Save Button */}
                     <div className="p-3 border-t bg-gray-50 shrink-0">
-                        <Button onClick={handleSave} disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 h-10">
-                            {loading ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> Save Employee</>}
+                        {/* Using saving state here */}
+                        <Button onClick={handleSave} disabled={saving} className="w-full bg-blue-600 hover:bg-blue-700 h-10">
+                            {saving ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> Save Employee</>}
                         </Button>
                     </div>
                 </Card>
@@ -226,7 +227,7 @@ const EmployeeManager = () => {
                     </CardHeader>
                     
                     <CardContent className="flex-1 flex flex-col p-3">
-                        <div className="border rounded-md flex-1 overflow-auto bg-white">
+                        <div className="border rounded-md flex-1 overflow-auto bg-white relative">
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-gray-50">
@@ -238,7 +239,17 @@ const EmployeeManager = () => {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {currentEmployees.length > 0 ? (
+                                    {/* Using fetchingList state here */}
+                                    {fetchingList ? (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="h-32 text-center">
+                                                <div className="flex flex-col items-center justify-center">
+                                                    <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
+                                                    <span className="text-sm text-gray-500">Loading directory...</span>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : currentEmployees.length > 0 ? (
                                         currentEmployees.map((emp) => (
                                             <TableRow key={emp._id}>
                                                 <TableCell className="font-semibold text-sm whitespace-nowrap text-gray-800">{emp.name}</TableCell>
