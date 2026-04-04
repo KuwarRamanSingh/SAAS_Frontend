@@ -12,12 +12,12 @@ import { getEmployeeById, updateEmployee, addEmployeeTransaction } from '../serv
 import { formatDateTime } from '../utils/formatters';
 
 const EmployeeProfile = () => {
-    const { id } = useParams(); 
+    const { id } = useParams();
     const navigate = useNavigate();
-    
+
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
-    
+
     const [profileData, setProfileData] = useState({
         name: '', phone: '', email: '', role: '',
         fatherName: '', motherName: '', age: '', gender: '',
@@ -25,7 +25,7 @@ const EmployeeProfile = () => {
         referenceName: '', referencePhone: '', referenceRelation: '',
         kyc: { aadharNumber: '', panNumber: '', bankName: '', accountNumber: '', ifscCode: '', status: 'Pending' }
     });
-    
+
     const [savingProfile, setSavingProfile] = useState(false);
 
     const [txnData, setTxnData] = useState({
@@ -61,7 +61,7 @@ const EmployeeProfile = () => {
         try {
             await updateEmployee(id, profileData);
             alert("Employee Profile Updated Successfully!");
-            fetchEmployeeDetails(); 
+            fetchEmployeeDetails();
         } catch (error) {
             alert("Failed to update profile");
         } finally {
@@ -80,8 +80,8 @@ const EmployeeProfile = () => {
             // Force amount to be positive before sending
             const sanitizedData = { ...txnData, amount: Math.abs(Number(txnData.amount)) };
             await addEmployeeTransaction(id, sanitizedData);
-            setTxnData({ ...txnData, amount: '', description: '' }); 
-            fetchEmployeeDetails(); 
+            setTxnData({ ...txnData, amount: '', description: '' });
+            fetchEmployeeDetails();
         } catch (error) {
             alert("Failed to add transaction");
         } finally {
@@ -94,7 +94,7 @@ const EmployeeProfile = () => {
 
     return (
         <div className="bg-gray-50 p-2 md:p-3 h-full flex flex-col overflow-hidden">
-            
+
             {/* --- TOP HEADER --- */}
             <div className="flex items-center justify-between bg-white p-3 rounded-lg shadow-sm border mb-3 shrink-0">
                 <div className="flex items-center gap-3">
@@ -106,7 +106,7 @@ const EmployeeProfile = () => {
                         <p className="text-xs text-gray-500 mt-1">{employee.role} | {employee.phone}</p>
                     </div>
                 </div>
-                
+
                 <div className="text-right flex items-center gap-2">
                     <span className="text-sm font-semibold text-gray-600 hidden sm:inline">Khata Balance:</span>
                     {/* LOGIC UPDATED: Negative balance means Admin's cash went out -> Advance/Udhar (RED) */}
@@ -122,34 +122,34 @@ const EmployeeProfile = () => {
 
             {/* --- MAIN CONTENT (Grid Split) --- */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 overflow-hidden">
-                
+
                 {/* LEFT: Employee Data */}
                 <Card className="lg:col-span-4 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
                     <CardHeader className="bg-slate-50 border-b py-3 px-4 flex flex-row items-center gap-2 shrink-0">
                         <User className="h-5 w-5 text-blue-600" />
                         <CardTitle className="text-md font-semibold text-blue-800">Employee Master Data</CardTitle>
                     </CardHeader>
-                    
+
                     <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-6">
-                        
+
                         {/* Personal Details */}
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold text-gray-700 border-b pb-1">Personal Details</h4>
                             <div className="grid grid-cols-2 gap-2">
                                 <div className="space-y-1 col-span-2">
                                     <Label className="text-xs text-gray-500">Full Name</Label>
-                                    <Input className="h-8 text-sm" value={profileData.name} onChange={e => setProfileData({...profileData, name: e.target.value})} />
+                                    <Input className="h-8 text-sm" value={profileData.name} onChange={e => setProfileData({ ...profileData, name: e.target.value })} />
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-xs text-gray-500">Father's Name</Label>
-                                    <Input className="h-8 text-sm" value={profileData.fatherName} onChange={e => setProfileData({...profileData, fatherName: e.target.value})} />
+                                    <Input className="h-8 text-sm" value={profileData.fatherName} onChange={e => setProfileData({ ...profileData, fatherName: e.target.value })} />
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-xs text-gray-500">Age & Gender</Label>
                                     <div className="flex gap-1">
-                                        <Input className="h-8 text-sm w-12 text-center px-1" type="number" value={profileData.age} onChange={e => setProfileData({...profileData, age: e.target.value})} placeholder="Age" />
+                                        <Input className="h-8 text-sm w-12 text-center px-1" type="number" value={profileData.age} onChange={e => setProfileData({ ...profileData, age: e.target.value })} placeholder="Age" />
                                         <select className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                                            value={profileData.gender} onChange={e => setProfileData({...profileData, gender: e.target.value})}>
+                                            value={profileData.gender} onChange={e => setProfileData({ ...profileData, gender: e.target.value })}>
                                             <option value="">Sex</option><option value="Male">M</option><option value="Female">F</option>
                                         </select>
                                     </div>
@@ -157,8 +157,8 @@ const EmployeeProfile = () => {
                                 <div className="space-y-1 col-span-2">
                                     <Label className="text-xs text-gray-500">Phone & Email</Label>
                                     <div className="flex gap-2">
-                                        <Input className="h-8 text-sm w-1/2" value={profileData.phone} onChange={e => setProfileData({...profileData, phone: e.target.value})} />
-                                        <Input className="h-8 text-sm w-1/2" value={profileData.email} onChange={e => setProfileData({...profileData, email: e.target.value})} placeholder="Email" />
+                                        <Input className="h-8 text-sm w-1/2" value={profileData.phone} onChange={e => setProfileData({ ...profileData, phone: e.target.value })} />
+                                        <Input className="h-8 text-sm w-1/2" value={profileData.email} onChange={e => setProfileData({ ...profileData, email: e.target.value })} placeholder="Email" />
                                     </div>
                                 </div>
                             </div>
@@ -168,11 +168,11 @@ const EmployeeProfile = () => {
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold text-gray-700 border-b pb-1">Address Info</h4>
                             <div className="space-y-2">
-                                <Input className="h-8 text-sm" value={profileData.address} onChange={e => setProfileData({...profileData, address: e.target.value})} placeholder="Primary Address" />
+                                <Input className="h-8 text-sm" value={profileData.address} onChange={e => setProfileData({ ...profileData, address: e.target.value })} placeholder="Primary Address" />
                                 <div className="grid grid-cols-3 gap-2">
-                                    <Input className="h-8 text-sm" value={profileData.city} onChange={e => setProfileData({...profileData, city: e.target.value})} placeholder="City" />
-                                    <Input className="h-8 text-sm" value={profileData.state} onChange={e => setProfileData({...profileData, state: e.target.value})} placeholder="State" />
-                                    <Input className="h-8 text-sm" value={profileData.pinCode} onChange={e => setProfileData({...profileData, pinCode: e.target.value})} placeholder="PIN" />
+                                    <Input className="h-8 text-sm" value={profileData.city} onChange={e => setProfileData({ ...profileData, city: e.target.value })} placeholder="City" />
+                                    <Input className="h-8 text-sm" value={profileData.state} onChange={e => setProfileData({ ...profileData, state: e.target.value })} placeholder="State" />
+                                    <Input className="h-8 text-sm" value={profileData.pinCode} onChange={e => setProfileData({ ...profileData, pinCode: e.target.value })} placeholder="PIN" />
                                 </div>
                             </div>
                         </div>
@@ -182,17 +182,17 @@ const EmployeeProfile = () => {
                             <h4 className="text-sm font-bold text-red-700 border-b border-red-200 pb-1">Emergency Contact</h4>
                             <div className="grid grid-cols-2 gap-2">
                                 <div className="space-y-1 col-span-2">
-                                    <Input className="h-8 text-sm" value={profileData.referenceName} onChange={e => setProfileData({...profileData, referenceName: e.target.value})} placeholder="Reference Name" />
+                                    <Input className="h-8 text-sm" value={profileData.referenceName} onChange={e => setProfileData({ ...profileData, referenceName: e.target.value })} placeholder="Reference Name" />
                                 </div>
-                                <Input className="h-8 text-sm" value={profileData.referencePhone} onChange={e => setProfileData({...profileData, referencePhone: e.target.value})} placeholder="Phone" />
-                                <Input className="h-8 text-sm" value={profileData.referenceRelation} onChange={e => setProfileData({...profileData, referenceRelation: e.target.value})} placeholder="Relation" />
+                                <Input className="h-8 text-sm" value={profileData.referencePhone} onChange={e => setProfileData({ ...profileData, referencePhone: e.target.value })} placeholder="Phone" />
+                                <Input className="h-8 text-sm" value={profileData.referenceRelation} onChange={e => setProfileData({ ...profileData, referenceRelation: e.target.value })} placeholder="Relation" />
                             </div>
                         </div>
 
                         {/* KYC & Bank */}
                         <div className="space-y-3 bg-blue-50/50 p-2 rounded-md border border-blue-100">
                             <div className="flex justify-between items-center border-b border-blue-200 pb-1">
-                                <h4 className="text-sm font-bold text-blue-800 flex items-center gap-1"><ShieldCheck className="h-4 w-4"/> KYC & Bank</h4>
+                                <h4 className="text-sm font-bold text-blue-800 flex items-center gap-1"><ShieldCheck className="h-4 w-4" /> KYC & Bank</h4>
                                 <select className="h-6 rounded border bg-white text-xs px-1 font-semibold" value={profileData.kyc.status} onChange={e => handleKycChange('status', e.target.value)}>
                                     <option value="Pending"> Pending</option>
                                     <option value="Verified"> Verified</option>
@@ -256,6 +256,7 @@ const EmployeeProfile = () => {
                                     <option value="Advance Given">Advance Given</option>
                                     <option value="Salary Paid">Salary Paid</option>
                                     <option value="Deduction">Deduction (Cut)</option>
+                                    <option value="Deposit with Admin">Deposit with Admin</option> {/* NAYA OPTION */}
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
@@ -297,19 +298,22 @@ const EmployeeProfile = () => {
                                                 <TableCell className="text-sm whitespace-nowrap py-2">
                                                     <Badge variant="outline" className={
                                                         txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? 'bg-red-50 text-red-700 border-red-200' :
-                                                            txn.type === 'Deduction' ? 'bg-green-50 text-green-700 border-green-200' :
+                                                            // txn.type === 'Deduction' ? 'bg-green-50 text-green-700 border-green-200' :
+                                                            txn.type === 'Deduction' || txn.type === 'Deposit with Admin' ? 'bg-green-50 text-green-700 border-green-200' :
                                                                 'bg-gray-50 text-gray-700 border-gray-200'
                                                     }>
                                                         {txn.type}
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-sm text-gray-700 py-2">{txn.description || '-'}</TableCell>
-                                                <TableCell className={`text-sm font-semibold text-right py-2 ${
-                                                    txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? 'text-red-600' :
-                                                    txn.type === 'Deduction' ? 'text-green-600' : 'text-gray-600'
-                                                }`}>
+                                                <TableCell className={`text-sm font-semibold text-right py-2 ${txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? 'text-red-600' :
+                                                        // txn.type === 'Deduction' ? 'text-green-600' : 'text-gray-600'
+                                                        txn.type === 'Deduction' || txn.type === 'Deposit with Admin' ? 'text-green-600' : 'text-gray-600'
+                                                    }`}>
                                                     {/* DOUBLE MINUS FIX*/}
-                                                    {txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? '- ' : txn.type === 'Deduction' ? '+ ' : ''}₹{Math.abs(txn.amount)}
+                                                    {/* {txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? '- ' : txn.type === 'Deduction' ? '+ ' : ''}₹{Math.abs(txn.amount)} */}
+                                                    {txn.type === 'Advance Given' || txn.type === 'Salary Paid' ? '- ' :
+                                                        txn.type === 'Deduction' || txn.type === 'Deposit with Admin' ? '+ ' : ''}₹{Math.abs(txn.amount)}
                                                 </TableCell>
                                             </TableRow>
                                         ))
@@ -321,7 +325,7 @@ const EmployeeProfile = () => {
                                         </TableRow>
                                     )}
                                 </TableBody>
-                            </Table> 
+                            </Table>
                         </div>
 
                     </CardContent>

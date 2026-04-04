@@ -1,7 +1,9 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import DashboardLayout from './layouts/DashboardLayout';
+
+import MasterDashboard from './pages/MasterDashboard';
 
 // Import Pages
 import InvoiceGenerator from './pages/InvoiceGenerator';
@@ -9,9 +11,17 @@ import InvoiceList from './pages/InvoiceList';
 import ProductManager from './pages/ProductManager';
 import EmployeeManager from './pages/EmployeeManager';
 import EmployeeProfile from './pages/EmployeeProfile';
-import PaymentManager from './pages/PaymentManager';  // Importing the PaymentManager component for the payment route
-import VendorProfile from './pages/VendorProfile';    // Importing vendor profile from whom the supply is getting recieved
-import Dashboard from './pages/Dashboard';     // importing dashboard page on which the graph abd other analytics will be visible
+import PaymentManager from './pages/PaymentManager';  
+import VendorProfile from './pages/VendorProfile';    
+import Dashboard from './pages/Dashboard';     
+
+// Import Auth Pages & Bouncer
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import ProtectedRoute from './components/ProtectedRoute';
+
+// SAAS Pages
+import Onboarding from './pages/Onboarding';
 
 /**
  * Placeholder Component for modules under development.
@@ -23,34 +33,58 @@ const PlaceholderPage = ({ title }) => (
   </div>
 );
 
+// TEMPORARY: Master Dashboard Component
+// const MasterDashboard = () => (
+//     <div className="flex flex-col items-center justify-center h-screen bg-gray-900 text-white">
+//         <h1 className="text-4xl font-black text-green-400 mb-4">GLOBAL ADMIN DASHBOARD</h1>
+//         <p className="text-xl text-gray-300">Welcome Boss. Client list and controls will appear here.</p>
+//     </div>
+// );
+
 function App() {
   return (
-    <Router>
-      <DashboardLayout>
-        <Routes>
-          
-          {/* Main Dashboard is now on the root '/' route */}
-          {/* <Route path="/" element={<PlaceholderPage title="Dashboard Analytics" />} /> */}
-          <Route path="/" element={<Dashboard/>} />
+    <Routes>
+       {/* 1. PUBLIC ROUTES */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
 
-          {/* --- Core Billing Hub Routes --- */}
-          <Route path="/invoices" element={<InvoiceGenerator />} /> 
-          <Route path="/invoices/history" element={<InvoiceList />} /> 
-          <Route path="/invoices/products" element={<ProductManager />} /> 
-          <Route path="/employee" element={<EmployeeManager />} />
-          <Route path="/employee/:id" element={<EmployeeProfile />} />    // added for employee profile page
-          <Route path="/payment" element={<PaymentManager />} />   // added for payment management page
-          <Route path="/payment/vendor/:id" element={<VendorProfile />} />    // added for the vendor profile page
+      {/* 2. SEMI-PRIVATE ROUTE (Onboarding) */}
+      <Route path="/onboarding" element={
+        <ProtectedRoute>
+          <Onboarding />
+        </ProtectedRoute>
+      } />
 
-          {/* --- Other Sidebar Modules --- */}
-          <Route path="/tasks" element={<PlaceholderPage title="Task Management" />} />
-          {/* <Route path="/payment" element={<PlaceholderPage title="Manage your Payment" />} /> */}
-          <Route path="/docs" element={<PlaceholderPage title="Document Library" />} />
-          {/* <Route path="/employee" element={<PlaceholderPage title="Employee Directory" />} /> */}
-          
-        </Routes>
-      </DashboardLayout>
-    </Router>
+      {/* 3. GOD MODE ROUTE (Master Dashboard) */}
+      <Route path="/master-dashboard" element={
+        <ProtectedRoute>
+            <MasterDashboard />
+        </ProtectedRoute>
+      } />
+
+      {/* 4. PRIVATE SAAS ROUTES (Client Dashboard) */}
+      <Route
+        path="/*"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/invoices" element={<InvoiceGenerator />} /> 
+                <Route path="/invoices/history" element={<InvoiceList />} /> 
+                <Route path="/invoices/products" element={<ProductManager />} /> 
+                <Route path="/employee" element={<EmployeeManager />} />
+                <Route path="/employee/:id" element={<EmployeeProfile />} />  
+                <Route path="/payment" element={<PaymentManager />} />   
+                <Route path="/payment/vendor/:id" element={<VendorProfile />} />  
+                <Route path="/tasks" element={<PlaceholderPage title="Task Management" />} />
+                <Route path="/docs" element={<PlaceholderPage title="Document Library" />} />
+              </Routes>
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   );
 }
 

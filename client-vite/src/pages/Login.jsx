@@ -1,0 +1,131 @@
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Loader2, Lock, Mail, AlertCircle } from 'lucide-react';
+
+// Zod Schema (Validation Rules)
+const loginSchema = z.object({
+    email: z.string().min(1, { message: "Email is required" }).email({ message: "Invalid email address" }),
+    password: z.string().min(6, { message: "Password must be at least 6 characters" })
+});
+
+const Login = () => {
+    const { login } = useAuth(); // Context se login function nikala
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [apiError, setApiError] = useState('');
+
+    // React Hook Form Setup
+    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+        resolver: zodResolver(loginSchema)
+    });
+
+    // Know where user want to go after login (default to dashboard)
+    const from = location.state?.from?.pathname || '/dashboard';
+
+    // 2. Form Submit Handler
+    const onSubmit = async (data) => {
+        setApiError(''); // Clear previous API errors before new login attempt
+        try {
+            await login(data); // Login of context is called, which will handle API call and state update
+            
+            //by 'replace: true' if user goes back then it will not go to login page again, it will go to the page before login page
+            navigate(from, { replace: true });
+        } catch (error) {
+            // If backend returns an error (like invalid credentials), we catch it here and show the message to user
+            setApiError(error.message || 'Login failed. Please try again.');
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="sm:mx-auto sm:w-full sm:max-w-md">
+                <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                    Admin Portal
+                </h2>
+                <p className="mt-2 text-center text-sm text-gray-600">
+                    Sign in to manage your business
+                </p>
+            </div>
+
+            <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+                <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-100">
+                    
+                    {/* API Error Message Box */}
+                    {apiError && (
+                        <div className="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-md flex items-start">
+                            <AlertCircle className="h-5 w-5 text-red-500 mr-2 flex-shrink-0" />
+                            <p className="text-sm text-red-700">{apiError}</p>
+                        </div>
+                    )}
+
+                    <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+                        {/* Email Input */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">Email address</label>
+                            <div className="mt-1 relative rounded-md shadow-sm">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <Mail className="h-5 w-5 text-gray-400" />
+                                </div>
+                                <input
+                                    {...register('email')}
+                                    type="email"
+                                    className={`focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2 border ${errors.email ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                                    placeholder="admin@example.com"
+                                />
+                            </div>
+                            {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
+                        </div>
+
+                        {/* Password Input */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">Password</label>
+                            <div className="mt-1 relative rounded-md shadow-sm">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <Lock className="h-5 w-5 text-gray-400" />
+                                </div>
+                                <input
+                                    {...register('password')}
+                                    type="password"
+                                    className={`focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2 border ${errors.password ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+                                    placeholder="••••••••"
+                                />
+                            </div>
+                            {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
+                        </div>
+
+                        {/* Submit Button */}
+                        <div>
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70 transition-colors"
+                            >
+                                {isSubmitting ? (
+                                    <>
+                                        <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" />
+                                        Signing in...
+                                    </>
+                                ) : (
+                                    'Sign in'
+                                )}
+                            </button>
+                        </div>
+                    </form>
+
+                    {/* Temporary link to Signup (To be removed later) */}
+                    <div className="mt-6 text-center">
+                        <p className="text-sm text-gray-600">
+                            First time here? <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-500">Create an admin account</Link>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default Login;

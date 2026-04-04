@@ -6,90 +6,141 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Search, ArrowUpRight, ArrowDownLeft, FileText, UserPlus, Package, Calendar } from "lucide-react";
+import { Loader2, ArrowUpRight, ArrowDownLeft, FileText, UserPlus, Package, Calendar } from "lucide-react";
+
+// --- ZOD & REACT HOOK FORM IMPORTS ---
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 
 import { getCombinedSalesLedger, addManualSale, getAllVendors, createVendor } from '../services/api';
 import { formatDateTime } from '../utils/formatters';
+import { cn } from "@/lib/utils";
 
-// Helper function to get exact current local date & time for the input
+// Helper function for local datetime
 const getLocalDatetime = () => {
-    const tzoffset = (new Date()).getTimezoneOffset() * 60000; // offset in milliseconds
+    const tzoffset = (new Date()).getTimezoneOffset() * 60000;
     return (new Date(Date.now() - tzoffset)).toISOString().slice(0, 16);
 };
+
+// ==========================================
+// 1. ZOD SCHEMAS
+// ==========================================
+
+// Schema A: For Manual Sales (Kaccha Bill)
+const saleSchema = z.object({
+    date: z.string().nonempty("Date is required"),
+    customerName: z.string().min(1, "Customer name is required"),
+    itemsDescription: z.string().min(1, "Item description is required"),
+    // string -> number conversion for totalAmount
+    totalAmount: z.string().min(1, "Required").transform(val => Number(val)).refine(val => val > 0, "Must be greater than 0"),
+    // amountReceived is optional, convert to number if provided, else 0
+    amountReceived: z.string().optional().transform(val => val ? Number(val) : 0).refine(val => val >= 0, "Cannot be negative"),
+    note: z.string().optional()
+});
+
+// Schema B: For Adding New Vendor
+const vendorSchema = z.object({
+    name: z.string().min(2, "Vendor name must be at least 2 characters"),
+    companyName: z.string().optional(),
+    phone: z.string().regex(/^[0-9]{10}$/, "Invalid! Must be exactly 10 digits"),
+    gstin: z.string().optional(),
+    address: z.string().optional()
+});
+
 
 const PaymentManager = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('sales');
-    const [loading, setLoading] = useState(false);
+    
+    // Alag alag loading states list fetch karne ke liye
+    const [fetchingSales, setFetchingSales] = useState(false);
+    const [fetchingVendors, setFetchingVendors] = useState(false);
+    
+    // Alag loading states buttons ke liye
+    const [savingSale, setSavingSale] = useState(false);
+    const [savingVendor, setSavingVendor] = useState(false);
 
     const [salesLedger, setSalesLedger] = useState([]);
     const [vendors, setVendors] = useState([]);
 
-    // FORM STATE: Default date is now current Date + exact Time
-    const defaultSaleForm = {
-        customerName: '',
-        itemsDescription: '',
-        totalAmount: '',
-        amountReceived: '',
-        note: '',
-        date: getLocalDatetime()
-    };
-    const [saleForm, setSaleForm] = useState(defaultSaleForm);
+    // ==========================================
+    // 2. REACT HOOK FORM SETUP (Two Forms)
+    // ==========================================
 
-    const defaultVendorForm = { name: '', companyName: '', phone: '', gstin: '', address: '' };
-    const [vendorForm, setVendorForm] = useState(defaultVendorForm);
+    // Form A: Sale Form Hook
+    const { 
+        register: registerSale, 
+        handleSubmit: handleSaleSubmit, 
+        reset: resetSale, 
+        formState: { errors: saleErrors } 
+    } = useForm({
+        resolver: zodResolver(saleSchema),
+        defaultValues: { date: getLocalDatetime(), amountReceived: '' } // Set default date
+    });
 
+    // Form B: Vendor Form Hook
+    const { 
+        register: registerVendor, 
+        handleSubmit: handleVendorSubmit, 
+        reset: resetVendor, 
+        formState: { errors: vendorErrors } 
+    } = useForm({
+        resolver: zodResolver(vendorSchema)
+    });
+
+    // Fetch data based on active tab
     useEffect(() => {
         if (activeTab === 'sales') fetchSales();
         else fetchVendors();
     }, [activeTab]);
 
     const fetchSales = async () => {
-        setLoading(true);
+        setFetchingSales(true);
         try {
             const data = await getCombinedSalesLedger();
             setSalesLedger(data);
         } catch (error) {
             console.error("Failed to fetch sales ledger");
-        } finally { setLoading(false); }
+        } finally { setFetchingSales(false); }
     };
 
     const fetchVendors = async () => {
-        setLoading(true);
+        setFetchingVendors(true);
         try {
             const data = await getAllVendors();
             setVendors(data);
         } catch (error) {
             console.error("Failed to fetch vendors");
-        } finally { setLoading(false); }
+        } finally { setFetchingVendors(false); }
     };
 
-    const handleSaveManualSale = async () => {
-        if (!saleForm.customerName || !saleForm.itemsDescription || !saleForm.totalAmount) {
-            return alert("Customer Name, Items, and Total Amount are required!");
-        }
-        setLoading(true);
+    // ==========================================
+    // 3. SUBMIT HANDLERS
+    // ==========================================
+
+    const onSaleSubmit = async (data) => {
+        setSavingSale(true);
         try {
-            await addManualSale(saleForm);
-            setSaleForm({ ...defaultSaleForm, date: getLocalDatetime() }); // Reset with fresh time
+            await addManualSale(data); // data is already verified & converted to numbers by Zod
+            resetSale({ date: getLocalDatetime(), customerName: '', itemsDescription: '', totalAmount: '', amountReceived: '', note: '' }); // Reset with fresh date
             fetchSales();
-            alert("Manual Sale Added!");
+            // alert("Manual Sale Added!"); // Optional: Can remove alert for smoother UI
         } catch (error) {
             alert("Failed to add manual sale");
-        } finally { setLoading(false); }
+        } finally { setSavingSale(false); }
     };
 
-    const handleSaveVendor = async () => {
-        if (!vendorForm.name || !vendorForm.phone) return alert("Name and Phone are required!");
-        setLoading(true);
+    const onVendorSubmit = async (data) => {
+        setSavingVendor(true);
         try {
-            await createVendor(vendorForm);
-            setVendorForm(defaultVendorForm);
+            await createVendor(data); // data is verified by Zod
+            resetVendor(); // clear form
             fetchVendors();
-            alert("Vendor Added!");
+            // alert("Vendor Added!"); // Optional
         } catch (error) {
             alert("Failed to add vendor");
-        } finally { setLoading(false); }
+        } finally { setSavingVendor(false); }
     };
 
     return (
@@ -123,51 +174,58 @@ const PaymentManager = () => {
                             <Package className="h-5 w-5" />
                             <CardTitle className="text-md font-semibold">Add Non-Invoice Sale</CardTitle>
                         </CardHeader>
-                        <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-4">
-                            <p className="text-xs text-gray-500 mb-2">Use this to track inventory leaving the godown without a formal bill/invoice.</p>
+                        
+                        {/* ADDED FORM TAG HERE */}
+                        <form onSubmit={handleSaleSubmit(onSaleSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                            <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-4">
+                                <p className="text-xs text-gray-500 mb-2">Use this to track inventory leaving the godown without a formal bill.</p>
 
-                            <div className="space-y-1">
-                                <Label className="text-xs">Date & Time</Label>
-                                {/* CUSTOM LEFT-ALIGNED BLUE CALENDAR ICON TRICK */}
-                                <div className="relative flex items-center">
-                                    <Calendar className="absolute left-2.5 h-4 w-4 text-blue-600 pointer-events-none z-10" />
-                                    <Input
-                                        type="datetime-local"
-                                        className="pl-9 h-9 text-sm w-full relative z-0 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-datetime-edit]:pl-0"
-                                        value={saleForm.date}
-                                        onChange={e => setSaleForm({ ...saleForm, date: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-1">
-                                <Label className="text-xs">Party / Customer Name *</Label>
-                                <Input className="h-9 text-sm" value={saleForm.customerName} onChange={e => setSaleForm({ ...saleForm, customerName: e.target.value })} placeholder="e.g. Shyam Ji" />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Items Given *</Label>
-                                <Input className="h-9 text-sm" value={saleForm.itemsDescription} onChange={e => setSaleForm({ ...saleForm, itemsDescription: e.target.value })} placeholder="e.g. 50kg Nylon Rope" />
-                            </div>
-                            <div className="grid grid-cols-2 gap-2">
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Total Amount (₹) *</Label>
-                                    <Input type="number" className="h-9 text-sm" value={saleForm.totalAmount} onChange={e => setSaleForm({ ...saleForm, totalAmount: e.target.value })} placeholder="0.00" />
+                                    <Label className="text-xs">Date & Time</Label>
+                                    <div className="relative flex items-center">
+                                        <Calendar className="absolute left-2.5 h-4 w-4 text-blue-600 pointer-events-none z-10" />
+                                        <Input
+                                            type="datetime-local"
+                                            className={cn("pl-9 h-9 text-sm w-full relative z-0 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-datetime-edit]:pl-0", saleErrors.date && "border-red-500")}
+                                            {...registerSale('date')}
+                                        />
+                                    </div>
+                                    {saleErrors.date && <p className="text-[10px] text-red-500">{saleErrors.date.message}</p>}
+                                </div>
+
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Party / Customer Name *</Label>
+                                    <Input className={cn("h-9 text-sm", saleErrors.customerName && "border-red-500")} placeholder="e.g. Shyam Ji" {...registerSale('customerName')} />
+                                    {saleErrors.customerName && <p className="text-[10px] text-red-500">{saleErrors.customerName.message}</p>}
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Amount Received (₹)</Label>
-                                    <Input type="number" className="h-9 text-sm" value={saleForm.amountReceived} onChange={e => setSaleForm({ ...saleForm, amountReceived: e.target.value })} placeholder="0.00" />
+                                    <Label className="text-xs">Items Given *</Label>
+                                    <Input className={cn("h-9 text-sm", saleErrors.itemsDescription && "border-red-500")} placeholder="e.g. 50kg Nylon Rope" {...registerSale('itemsDescription')} />
+                                    {saleErrors.itemsDescription && <p className="text-[10px] text-red-500">{saleErrors.itemsDescription.message}</p>}
                                 </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Total Amount (₹) *</Label>
+                                        <Input type="number" step="any" className={cn("h-9 text-sm", saleErrors.totalAmount && "border-red-500")} placeholder="0.00" {...registerSale('totalAmount')} />
+                                        {saleErrors.totalAmount && <p className="text-[10px] text-red-500">{saleErrors.totalAmount.message}</p>}
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Amt Received (₹)</Label>
+                                        <Input type="number" step="any" className={cn("h-9 text-sm", saleErrors.amountReceived && "border-red-500")} placeholder="0.00" {...registerSale('amountReceived')} />
+                                        {saleErrors.amountReceived && <p className="text-[10px] text-red-500">{saleErrors.amountReceived.message}</p>}
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Note (Optional)</Label>
+                                    <Input className="h-9 text-sm" placeholder="Any extra details..." {...registerSale('note')} />
+                                </div>
+                            </CardContent>
+                            <div className="p-3 border-t bg-gray-50 shrink-0">
+                                <Button type="submit" disabled={savingSale} className="w-full bg-blue-600 hover:bg-blue-700 h-9">
+                                    {savingSale ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Entry"}
+                                </Button>
                             </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Note (Optional)</Label>
-                                <Input className="h-9 text-sm" value={saleForm.note} onChange={e => setSaleForm({ ...saleForm, note: e.target.value })} placeholder="Any extra details..." />
-                            </div>
-                        </CardContent>
-                        <div className="p-3 border-t bg-gray-50 shrink-0">
-                            <Button onClick={handleSaveManualSale} disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 h-9">
-                                {loading ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Entry"}
-                            </Button>
-                        </div>
+                        </form>
                     </Card>
 
                     {/* Right: Combined Sales Table */}
@@ -175,48 +233,43 @@ const PaymentManager = () => {
                         <CardHeader className="py-3 px-4 border-b shrink-0 bg-blue-50/50">
                             <CardTitle className="text-md font-semibold text-blue-800">Master Sales Tracker (Invoices + Manual)</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar">
-                            {loading ? (
-                                <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-blue-500" /></div>
-                            ) : (
-                                <Table>
-                                    <TableHeader className="bg-gray-100 sticky top-0 shadow-sm z-10">
-                                        <TableRow>
-                                            <TableHead className="whitespace-nowrap py-2">Date & Time</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2">Source</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2">Party Name</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2 max-w-[200px]">Items Despatched</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2 text-right">Total (₹)</TableHead>
+                        <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar relative">
+                            {fetchingSales ? (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/50 z-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
+                                    <span className="text-sm text-gray-500">Loading ledger...</span>
+                                </div>
+                            ) : null}
+                            <Table>
+                                <TableHeader className="bg-gray-100 sticky top-0 shadow-sm z-10">
+                                    <TableRow>
+                                        <TableHead className="whitespace-nowrap py-2">Date & Time</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2">Source</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2">Party Name</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2 max-w-[200px]">Items Despatched</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2 text-right">Total (₹)</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {salesLedger.length > 0 ? salesLedger.map((row) => (
+                                        <TableRow key={row._id} className="hover:bg-gray-50">
+                                            <TableCell className="text-xs font-medium whitespace-nowrap text-gray-700">
+                                                {formatDateTime(row.date)}
+                                            </TableCell>
+                                            <TableCell className="whitespace-nowrap">
+                                                <Badge variant={row.source === 'Invoice' ? 'default' : 'secondary'} className={row.source === 'Invoice' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}>
+                                                    {row.source === 'Invoice' ? `Pakka Bill (${row.invoiceNumber})` : 'Kaccha Bill'}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-sm font-semibold text-gray-800 whitespace-nowrap">{row.partyName}</TableCell>
+                                            <TableCell className="text-xs text-gray-600 truncate max-w-[200px]" title={row.description}>{row.description}</TableCell>
+                                            <TableCell className="text-sm font-bold text-right text-gray-900">₹{row.totalAmount.toLocaleString('en-IN')}</TableCell>
                                         </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {salesLedger.length > 0 ? salesLedger.map((row) => (
-                                            <TableRow key={row._id} className="hover:bg-gray-50">
-                                                {/* MODIFIED: Using formatDateTime to show both Date and Time beautifully */}
-                                                {/* <TableCell className="text-xs font-medium whitespace-nowrap text-gray-700">
-                                                    {row.date ? new Date(row.date).toLocaleString('en-IN', {
-                                                        day: '2-digit', month: 'short', year: 'numeric',
-                                                        hour: '2-digit', minute: '2-digit', hour12: true
-                                                    }) : '-'}
-                                                </TableCell> */}
-                                                <TableCell className="text-xs font-medium whitespace-nowrap text-gray-700">
-                                                    {formatDateTime(row.date)}
-                                                </TableCell>
-                                                <TableCell className="whitespace-nowrap">
-                                                    <Badge variant={row.source === 'Invoice' ? 'default' : 'secondary'} className={row.source === 'Invoice' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}>
-                                                        {row.source === 'Invoice' ? `Pakka Bill (${row.invoiceNumber})` : 'Kaccha Bill'}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-sm font-semibold text-gray-800 whitespace-nowrap">{row.partyName}</TableCell>
-                                                <TableCell className="text-xs text-gray-600 truncate max-w-[200px]" title={row.description}>{row.description}</TableCell>
-                                                <TableCell className="text-sm font-bold text-right text-gray-900">₹{row.totalAmount}</TableCell>
-                                            </TableRow>
-                                        )) : (
-                                            <TableRow><TableCell colSpan={5} className="h-32 text-center text-gray-500">No outbound inventory tracked yet.</TableCell></TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            )}
+                                    )) : (
+                                        !fetchingSales && <TableRow><TableCell colSpan={5} className="h-32 text-center text-gray-500">No outbound inventory tracked yet.</TableCell></TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </div>
@@ -232,33 +285,42 @@ const PaymentManager = () => {
                             <UserPlus className="h-5 w-5" />
                             <CardTitle className="text-md font-semibold">Add Supplier/Vendor</CardTitle>
                         </CardHeader>
-                        <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-3">
-                            <div className="space-y-1">
-                                <Label className="text-xs">Supplier Name *</Label>
-                                <Input className="h-9 text-sm" value={vendorForm.name} onChange={e => setVendorForm({ ...vendorForm, name: e.target.value })} placeholder="e.g. Ramesh Seth" />
+
+                        {/* ADDED FORM TAG HERE */}
+                        <form onSubmit={handleVendorSubmit(onVendorSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                            <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-3">
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Supplier Name *</Label>
+                                    <Input className={cn("h-9 text-sm", vendorErrors.name && "border-red-500")} placeholder="e.g. Ramesh Seth" {...registerVendor('name')} />
+                                    {vendorErrors.name && <p className="text-[10px] text-red-500">{vendorErrors.name.message}</p>}
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Company/Agency Name</Label>
+                                    <Input className="h-9 text-sm" placeholder="e.g. Seth Plastics" {...registerVendor('companyName')} />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Phone Number *</Label>
+                                    <Input type="tel" className={cn("h-9 text-sm", vendorErrors.phone && "border-red-500")} placeholder="98765..." {...registerVendor('phone')} />
+                                    {vendorErrors.phone && <p className="text-[10px] text-red-500">{vendorErrors.phone.message}</p>}
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">GSTIN (Optional)</Label>
+                                    <Input className="h-9 text-sm uppercase" {...registerVendor('gstin')} onChange={(e) => {
+                                        // Optional: Force uppercase while typing
+                                        e.target.value = e.target.value.toUpperCase();
+                                    }}/>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs">City / Address</Label>
+                                    <Input className="h-9 text-sm" {...registerVendor('address')} />
+                                </div>
+                            </CardContent>
+                            <div className="p-3 border-t bg-gray-50 shrink-0">
+                                <Button type="submit" disabled={savingVendor} className="w-full bg-purple-600 hover:bg-purple-700 h-9">
+                                    {savingVendor ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Supplier"}
+                                </Button>
                             </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Company/Agency Name</Label>
-                                <Input className="h-9 text-sm" value={vendorForm.companyName} onChange={e => setVendorForm({ ...vendorForm, companyName: e.target.value })} placeholder="e.g. Seth Plastics" />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Phone Number *</Label>
-                                <Input className="h-9 text-sm" type="tel" value={vendorForm.phone} onChange={e => setVendorForm({ ...vendorForm, phone: e.target.value })} placeholder="98765..." />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">GSTIN (Optional)</Label>
-                                <Input className="h-9 text-sm uppercase" value={vendorForm.gstin} onChange={e => setVendorForm({ ...vendorForm, gstin: e.target.value.toUpperCase() })} />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">City / Address</Label>
-                                <Input className="h-9 text-sm" value={vendorForm.address} onChange={e => setVendorForm({ ...vendorForm, address: e.target.value })} />
-                            </div>
-                        </CardContent>
-                        <div className="p-3 border-t bg-gray-50 shrink-0">
-                            <Button onClick={handleSaveVendor} disabled={loading} className="w-full bg-purple-600 hover:bg-purple-700 h-9">
-                                {loading ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Supplier"}
-                            </Button>
-                        </div>
+                        </form>
                     </Card>
 
                     {/* Right: Vendor Directory */}
@@ -266,48 +328,50 @@ const PaymentManager = () => {
                         <CardHeader className="py-3 px-4 border-b shrink-0 bg-purple-50/50">
                             <CardTitle className="text-md font-semibold text-purple-800">Supplier & Wholesaler Directory</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar">
-                            {loading ? (
-                                <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-purple-500" /></div>
-                            ) : (
-                                <Table>
-                                    <TableHeader className="bg-gray-100 sticky top-0 shadow-sm z-10">
-                                        <TableRow>
-                                            <TableHead className="whitespace-nowrap py-2">Agency/Name</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2">Contact</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2 text-center">Yet to Give</TableHead>
-                                            <TableHead className="whitespace-nowrap py-2 text-center">Action</TableHead>
+                        <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar relative">
+                            {fetchingVendors ? (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/50 z-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-purple-500 mb-2" />
+                                    <span className="text-sm text-gray-500">Loading directory...</span>
+                                </div>
+                            ) : null}
+                            <Table>
+                                <TableHeader className="bg-gray-100 sticky top-0 shadow-sm z-10">
+                                    <TableRow>
+                                        <TableHead className="whitespace-nowrap py-2">Agency/Name</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2">Contact</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2 text-center">Yet to Give</TableHead>
+                                        <TableHead className="whitespace-nowrap py-2 text-center">Action</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {vendors.length > 0 ? vendors.map((vendor) => (
+                                        <TableRow key={vendor._id} className="hover:bg-gray-50">
+                                            <TableCell className="whitespace-nowrap py-2">
+                                                <p className="font-semibold text-sm text-gray-800">{vendor.companyName || vendor.name}</p>
+                                                {vendor.companyName && <p className="text-xs text-gray-500">{vendor.name}</p>}
+                                            </TableCell>
+                                            <TableCell className="text-sm whitespace-nowrap text-gray-600 py-2">{vendor.phone}</TableCell>
+                                            <TableCell className="text-sm whitespace-nowrap text-center font-medium py-2">
+                                                {vendor.totalOutstanding > 0 ? (
+                                                    <span className="text-red-600 bg-red-50 px-2 py-1 rounded">₹{vendor.totalOutstanding.toLocaleString('en-IN')}</span>
+                                                ) : vendor.totalOutstanding < 0 ? (
+                                                    <span className="text-green-600 bg-green-50 px-2 py-1 rounded">Advance: ₹{Math.abs(vendor.totalOutstanding).toLocaleString('en-IN')}</span>
+                                                ) : (
+                                                    <span className="text-gray-500 bg-gray-100 px-2 py-1 rounded">₹0</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-center whitespace-nowrap py-2">
+                                                <Button variant="outline" size="sm" className="h-8 border-purple-200 text-purple-600 hover:bg-purple-50" onClick={() => navigate(`/payment/vendor/${vendor._id}`)}>
+                                                    <FileText className="h-4 w-4 mr-1" /> View Khata
+                                                </Button>
+                                            </TableCell>
                                         </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {vendors.length > 0 ? vendors.map((vendor) => (
-                                            <TableRow key={vendor._id} className="hover:bg-gray-50">
-                                                <TableCell className="whitespace-nowrap py-2">
-                                                    <p className="font-semibold text-sm text-gray-800">{vendor.companyName || vendor.name}</p>
-                                                    {vendor.companyName && <p className="text-xs text-gray-500">{vendor.name}</p>}
-                                                </TableCell>
-                                                <TableCell className="text-sm whitespace-nowrap text-gray-600 py-2">{vendor.phone}</TableCell>
-                                                <TableCell className="text-sm whitespace-nowrap text-center font-medium py-2">
-                                                    {vendor.totalOutstanding > 0 ? (
-                                                        <span className="text-red-600 bg-red-50 px-2 py-1 rounded">₹{vendor.totalOutstanding}</span>
-                                                    ) : vendor.totalOutstanding < 0 ? (
-                                                        <span className="text-green-600 bg-green-50 px-2 py-1 rounded">Advance: ₹{Math.abs(vendor.totalOutstanding)}</span>
-                                                    ) : (
-                                                        <span className="text-gray-500 bg-gray-100 px-2 py-1 rounded">₹0</span>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-center whitespace-nowrap py-2">
-                                                    <Button variant="outline" size="sm" className="h-8 border-purple-200 text-purple-600 hover:bg-purple-50" onClick={() => navigate(`/payment/vendor/${vendor._id}`)}>
-                                                        <FileText className="h-4 w-4 mr-1" /> View Khata
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        )) : (
-                                            <TableRow><TableCell colSpan={4} className="h-32 text-center text-gray-500">No suppliers found.</TableCell></TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            )}
+                                    )) : (
+                                        !fetchingVendors && <TableRow><TableCell colSpan={4} className="h-32 text-center text-gray-500">No suppliers found.</TableCell></TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </div>

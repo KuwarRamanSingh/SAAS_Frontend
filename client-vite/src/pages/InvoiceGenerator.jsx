@@ -12,9 +12,19 @@ import InvoicePreview from '../components/InvoicePreview';
 import { createInvoice, getNextInvoiceNumber } from '../services/api';
 import { formatDateForInput } from '../utils/formatters';
 
+// ==========================================
+// SAAS IMPORTS: Global Brain & Config Dictionary
+// ==========================================
+import { useAuth } from '../context/AuthContext';
+import { getIndustryConfig } from '../config/industryConfig';
+
 const InvoiceGenerator = () => {
   const componentRef = useRef();
   const location = useLocation();
+
+  // SAAS LOGIC: Get the business details and fetch the config rules
+  const { business } = useAuth();
+  const config = getIndustryConfig(business?.industry || 'Default');
 
   const toWords = new ToWords({
     localeCode: 'en-IN',
@@ -26,7 +36,6 @@ const InvoiceGenerator = () => {
     date: formatDateForInput(new Date()),
     taxType: 'Local',
     customerDetails: { name: '', address: '', gstin: '', stateCode: '' },
-    // transportDetails: { vehicleNumber: '' },
     transportDetails: { vehicleNumber: '', dispatchedThrough: 'Truck' },
     items: [{ desc: '', hsn: '', qty: 0, price: 0, gstRate: 0, amount: 0 }]
   };
@@ -54,18 +63,12 @@ const InvoiceGenerator = () => {
     initializeData();
   }, [location.state]);
 
-  // --- NEW FUNCTION: To reset the form with the NEXT invoice number ---
   const resetFormForNewInvoice = async () => {
     try {
       const data = await getNextInvoiceNumber();
       setInvoiceData({
+        ...defaultState,
         invoiceNumber: data.nextInvoiceNumber,
-        date: formatDateForInput(new Date()), // Today's date by default
-        taxType: 'Local',
-        customerDetails: { name: '', address: '', gstin: '', stateCode: '' },
-        // transportDetails: { vehicleNumber: '' },
-        transportDetails: { vehicleNumber: '', dispatchedThrough: 'Truck' },
-        items: [{ desc: '', hsn: '', qty: 0, price: 0, gstRate: 0, amount: 0 }]
       });
     } catch (error) {
       console.error("Failed to fetch next invoice number");
@@ -101,7 +104,7 @@ const InvoiceGenerator = () => {
     if (finalTotal > 0) 
       setAmountInWords(toWords.convert(finalTotal));
     else 
-      setAmountInWords('Zero Rupees'); // Reset words when amount is 0
+      setAmountInWords('Zero Rupees'); 
     
   }, [invoiceData.items, invoiceData.taxType]);
 
@@ -142,38 +145,47 @@ const InvoiceGenerator = () => {
 
   const handleSaveInvoice = async (isSilent = false) => {
     if (isViewMode) return true;
+
+    // SAAS Dynamic Validation Check (Uses dynamic name instead of hardcoded 'Customer')
+    if (!invoiceData.customerDetails.name.trim()) {
+        alert(`Please enter the ${config.labels.customerName} before saving.`);
+        return false;
+    }
+    const validItems = invoiceData.items.filter(item => Number(item.qty) > 0 && Number(item.price) > 0);
+    if (validItems.length === 0) {
+        alert("Please add at least one item with valid Quantity and Price.");
+        return false;
+    }
+
     setLoading(true);
     try {
-      const payload = { 
-          ...invoiceData, 
-          taxDetails: { totalAmount, ...taxStats }, 
-          amountInWords 
-      };
-      await createInvoice(payload); 
-      
-      if (!isSilent) { 
-        setSaveStatus('success'); 
-        // After 2 seconds, reset the form for a new invoice (only if we were creating a new one, not in view mode)
-        setTimeout(() => {
-          setSaveStatus(null);
-          resetFormForNewInvoice(); 
-        }, 2000); 
-      }
-      return true;
+        const payload = { 
+            ...invoiceData, 
+            taxDetails: { totalAmount, ...taxStats }, 
+            amountInWords 
+        };
+        await createInvoice(payload); 
+        
+        if (!isSilent) { 
+            setSaveStatus('success'); 
+            setTimeout(() => {
+                setSaveStatus(null);
+                resetFormForNewInvoice(); 
+            }, 2000); 
+        }
+        return true;
     } catch (error) { 
-      setSaveStatus('error'); 
-      return false; 
+        setSaveStatus('error'); 
+        return false; 
     } finally { 
-      setLoading(false); 
+        setLoading(false); 
     }
   };
 
   const triggerPrintDialog = useReactToPrint({ 
     contentRef: componentRef, 
-    documentTitle: `Invoice-${invoiceData.invoiceNumber}`,
-    // --- Function run after closing the print dialoug box---
+    documentTitle: `${config.labels.documentTitle}-${invoiceData.invoiceNumber}`, // Dynamic Title for PDF file
     onAfterPrint: () => {
-      // If making new invoice and not from view mode, reset the form for next invoice after printing
       if (!location.state?.invoiceData) {
         resetFormForNewInvoice();
       }
@@ -185,7 +197,6 @@ const InvoiceGenerator = () => {
     setIsPrinting(true);
     if (isViewMode) { triggerPrintDialog(); setIsPrinting(false); return; }
     
-    // Save to DB first, then print
     const isSaved = await handleSaveInvoice(true);
     if (isSaved) { 
       triggerPrintDialog(); 
@@ -200,24 +211,25 @@ const InvoiceGenerator = () => {
       
       {/* --- Action Header --- */}
       <div className="flex flex-wrap items-center justify-between bg-white p-2 md:px-4 md:py-2 rounded-lg border shadow-sm mb-3">
-        <h2 className="text-xl font-bold text-gray-800">Invoice Generator</h2>
+        {/* SAAS DYNAMIC TITLE */}
+        <h2 className="text-xl font-bold text-gray-800">{config.labels.documentTitle} Generator</h2>
         <div className="flex gap-2">
             <Link to="/invoices/products">
                 <Button variant="outline" size="sm" className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                    <FaBox className="mr-2 text-blue-600" /> Manage Products
+                    <FaBox className="mr-2 text-primary" /> Manage Products
                 </Button>
             </Link>
             <Link to="/invoices/history">
                 <Button variant="outline" size="sm" className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                    <FaHistory className="mr-2 text-green-600" /> View Saved Invoices
+                    <FaHistory className="mr-2 text-primary" /> View Saved History
                 </Button>
             </Link>
         </div>
       </div>
 
       {/* Notifications */}
-      {saveStatus === 'success' && <Alert className="mb-2 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>Invoice Saved to DB! Generating new form...</AlertDescription></Alert>}
-      {saveStatus === 'error' && <Alert variant="destructive" className="mb-2"><AlertTitle>Error</AlertTitle><AlertDescription>Failed to process invoice</AlertDescription></Alert>}
+      {saveStatus === 'success' && <Alert className="mb-2 bg-green-50 border-green-200 text-green-800"><AlertTitle>Success</AlertTitle><AlertDescription>{config.labels.documentTitle} Saved to DB! Generating new form...</AlertDescription></Alert>}
+      {saveStatus === 'error' && <Alert variant="destructive" className="mb-2"><AlertTitle>Error</AlertTitle><AlertDescription>Failed to process data</AlertDescription></Alert>}
       {isViewMode && <Alert className="mb-2 bg-blue-50 border-blue-200 text-blue-800 flex items-center justify-center py-2"><FaLock className="mr-2" /><AlertDescription className="font-bold">View Only Mode</AlertDescription></Alert>}
 
       {/* Split View Layout */}
@@ -225,8 +237,10 @@ const InvoiceGenerator = () => {
         
         {/* Left Side: Input Form */}
         <div className="lg:col-span-5 flex flex-col">
+          {/* SAAS: Passing the config dict to the child form component */}
           <InvoiceForm 
             data={invoiceData} 
+            config={config} 
             onChange={handleInputChange}
             onTaxTypeChange={handleTaxTypeChange}
             onAddItem={addNewItem}
@@ -240,12 +254,12 @@ const InvoiceGenerator = () => {
                 size="sm" 
                 onClick={() => handleSaveInvoice(false)} 
                 disabled={loading || isPrinting || saveStatus === 'success'} 
-                className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
+                className="w-full sm:w-auto"
               >
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaSave className="mr-2" />} Save DB
               </Button>
             )}
-            <Button size="sm" onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800">
+            <Button size="sm" onClick={handleFinalPrint} disabled={loading || isPrinting} className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white">
               {isPrinting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FaPrint className="mr-2" />} Print / PDF
             </Button>
           </div>
@@ -256,7 +270,11 @@ const InvoiceGenerator = () => {
           <div className="border shadow-lg bg-gray-300 rounded-lg overflow-auto w-full h-[calc(100vh-118px)]">
             <div className="min-w-max p-2">
               <div ref={componentRef} className="mx-auto w-fit shadow-2xl bg-white">
-                <InvoicePreview data={{ ...invoiceData, taxDetails: { totalAmount, ...taxStats }, amountInWords }} />
+                {/* SAAS: Passing the config dict to the print preview */}
+                <InvoicePreview 
+                  data={{ ...invoiceData, taxDetails: { totalAmount, ...taxStats }, amountInWords }} 
+                  config={config} 
+                />
               </div>
             </div>
           </div>

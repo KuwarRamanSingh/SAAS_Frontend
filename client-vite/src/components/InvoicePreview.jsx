@@ -1,6 +1,7 @@
 import React from 'react';
 
-const InvoicePreview = ({ data }) => {
+// SAAS: Added 'config' in props
+const InvoicePreview = ({ data, config }) => {
   const { invoiceNumber = '', date = '', customerDetails = {}, transportDetails = {}, items = [], taxDetails = {}, amountInWords = '' } = data || {};
 
   return (
@@ -10,7 +11,12 @@ const InvoicePreview = ({ data }) => {
         {/* Header */}
         <div className="flex items-center border-b border-black px-4 py-2 text-xs font-bold">
              <div className="flex-1">GSTIN : 10BFJPK7151R1Z3</div>
-             <div className="text-center w-auto"><span className="border-2 border-black px-3 py-1 rounded bg-transparent font-bold uppercase whitespace-nowrap">TAX INVOICE</span></div>
+             <div className="text-center w-auto">
+                 {/* SAAS: Dynamic Title (TAX INVOICE vs MEDICAL BILL) */}
+                 <span className="border-2 border-black px-3 py-1 rounded bg-transparent font-bold uppercase whitespace-nowrap">
+                     {config?.labels?.documentTitle || 'TAX INVOICE'}
+                 </span>
+             </div>
              <div className="flex-1 text-right">Mob.- 09661821746</div>
         </div>
         <div className="text-center border-b border-black py-3">
@@ -27,13 +33,19 @@ const InvoicePreview = ({ data }) => {
         {/* Customer Details */}
         <div className="flex border-b border-black">
           <div className="w-1/2 border-r border-black p-2 text-sm flex flex-col justify-center">
-            <div className="mb-1"><strong>Ms.</strong> {customerDetails.name || ''}</div>
+            {/* SAAS: Replaced hardcoded 'Ms.' with just the name since it could be a hospital patient */}
+            <div className="mb-1 font-bold">{customerDetails.name || ''}</div>
             <div className="mb-1">{customerDetails.address || ''}</div>
             <div><strong>State Code:</strong> {customerDetails.stateCode || ''}</div>
           </div>
           <div className="w-1/2 text-sm flex flex-col">
-            <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Despatched Through</div><div className="w-[65%] p-1 pl-2">{transportDetails.dispatchedThrough || 'Truck'}</div></div>
-            <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Vehicle No.</div><div className="w-[65%] p-1 pl-2">{transportDetails.vehicleNumber || ''}</div></div>
+            {/* SAAS: Show/Hide Vehicle Details based on industry */}
+            {config?.features?.showVehicleDetails && (
+                <>
+                    <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Despatched</div><div className="w-[65%] p-1 pl-2">{transportDetails.dispatchedThrough || 'Truck'}</div></div>
+                    <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Vehicle No.</div><div className="w-[65%] p-1 pl-2">{transportDetails.vehicleNumber || ''}</div></div>
+                </>
+            )}
             <div className="flex flex-grow"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Party's GSTIN</div><div className="w-[65%] p-1 pl-2">{customerDetails.gstin || ''}</div></div>
           </div>
         </div>
@@ -56,7 +68,7 @@ const InvoicePreview = ({ data }) => {
                 {items.map((item, index) => {
                   const unitPrice = Number(item.price) || 0;
                   const qty = Number(item.qty) || 0;
-                  const rowAmount = unitPrice * qty; // Sub Total for row
+                  const rowAmount = unitPrice * qty; 
 
                   return (
                     <tr key={index} className="border-b border-black align-top"> 
@@ -83,32 +95,25 @@ const InvoicePreview = ({ data }) => {
              
              {/* Calculations Box */}
              <div className="w-[250px] text-sm">
-                
                 <div className="flex justify-between border-b border-black p-1 bg-yellow-50/50">
                     <span className="font-bold">Sub Total:</span>
                     <span>{taxDetails?.taxableAmount ? taxDetails.taxableAmount.toFixed(2) : "0.00"}</span>
                 </div>
-
                 <div className="flex justify-between border-b border-black p-1">
                     <span>CGST:</span>
                     <span>{taxDetails?.cgst > 0 ? taxDetails.cgst.toFixed(2) : "-"}</span>
                 </div>
-
                 <div className="flex justify-between border-b border-black p-1">
                     <span>SGST:</span>
                     <span>{taxDetails?.sgst > 0 ? taxDetails.sgst.toFixed(2) : "-"}</span>
                 </div>
-
                 <div className="flex justify-between border-b border-black p-1">
                     <span>IGST:</span>
                     <span>{taxDetails?.igst > 0 ? taxDetails.igst.toFixed(2) : "-"}</span>
                 </div>
-
                 <div className="flex justify-between p-2 bg-[#e0e0d1]">
                     <strong className="text-lg">Grand Total:</strong>
-                    <strong className="text-lg">
-                      {taxDetails?.totalAmount?.toFixed(2)}
-                      </strong>
+                    <strong className="text-lg">{taxDetails?.totalAmount?.toFixed(2)}</strong>
                 </div>
              </div>
            </div>

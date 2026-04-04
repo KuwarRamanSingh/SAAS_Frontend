@@ -1,14 +1,4 @@
-/**
- * @file api.js
- * @description Centralized service to handle all HTTP requests to the backend.
- * Uses the native fetch API.
- */
-
-
-const API_BASE_URL = import.meta.env.PROD 
-  ? 'https://sk-fishnet-be.pigo-pi.com/api' 
-  : 'http://localhost:5000/api';
-// const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 
 /**
@@ -21,6 +11,7 @@ const request = async (endpoint, options = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', // necessary to include cookies in requests for authentication
       ...options,
     });
 
@@ -148,8 +139,64 @@ export const addManualSale = async (saleData) => {
   });
 };
 
-// ------------- Dashboard Services ----------- //
+// ------------- Dashboard Services -----------
 
 export const getDashboardStats = async () => {
   return await request('/dashboard/stats');
 }
+
+//-------------- AUthentication Services  -----------
+
+export const registerAdmin = async (userData) => {
+    return await request('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(userData),
+    });
+};
+
+export const loginAdmin = async (userData) => {
+    return await request('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(userData),
+    });
+};
+
+export const logoutAdmin = async () => {
+    return await request('/auth/logout', {
+        method: 'POST',
+    });
+};
+
+export const getMe = async () => {
+    return await request('/auth/me', {
+        method: 'GET',
+    });
+};
+
+// BUSINESS / SAAS APIs
+
+export const setupBusiness = async (businessData) => {
+    return await request('/business/setup', {
+        method: 'PUT',
+        body: JSON.stringify(businessData),
+    });
+};
+
+// GLOBAL ADMIN APIs
+
+export const getAllClients = async () => {
+    return await request('/business/clients');
+};
+
+export const createClient = async (clientData) => {
+    return await request('/business/clients', {
+        method: 'POST',
+        body: JSON.stringify(clientData),
+    });
+};
+
+export const deleteClient = async (businessId) => {
+    return await request(`/business/clients/${businessId}`, {
+        method: 'DELETE',
+    });
+};
