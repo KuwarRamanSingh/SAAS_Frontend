@@ -30,6 +30,12 @@ const ProtectedRoute = ({ children }) => {
             return <Navigate to="/master-dashboard" replace />;
         }
         return children;
+        
+    }  else {
+        //if normal user tries to sneak into master-dashboard, redirect them to safe path (dashboard)
+        if (location.pathname === '/master-dashboard') {
+            return <Navigate to="/" replace />;
+        }
     }
 
     // ==========================================

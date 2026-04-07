@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Loader2, Lock, Mail, AlertCircle } from 'lucide-react';
 
@@ -13,29 +13,34 @@ const loginSchema = z.object({
 });
 
 const Login = () => {
-    const { login } = useAuth(); // Context se login function nikala
+    const { login } = useAuth(); 
     const navigate = useNavigate();
     const location = useLocation();
     const [apiError, setApiError] = useState('');
 
-    // React Hook Form Setup
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
         resolver: zodResolver(loginSchema)
     });
 
-    // Know where user want to go after login (default to dashboard)
     const from = location.state?.from?.pathname || '/dashboard';
 
-    // 2. Form Submit Handler
     const onSubmit = async (data) => {
-        setApiError(''); // Clear previous API errors before new login attempt
+        setApiError(''); 
         try {
-            await login(data); // Login of context is called, which will handle API call and state update
+            const res = await login(data); 
             
-            //by 'replace: true' if user goes back then it will not go to login page again, it will go to the page before login page
-            navigate(from, { replace: true });
+            // Extract the role of the user who just logged in
+            const userRole = res.data?.data?.role || res.data?.role;
+
+            // Strict Routing Rules based on Role
+            if (userRole === 'GlobalAdmin') {
+                navigate('/master-dashboard', { replace: true });
+            } else {
+                // if normal user tries to sneak into master-dashboard, redirect them to safe path (dashboard)
+                const safePath = (from === '/master-dashboard') ? '/' : from;
+                navigate(safePath, { replace: true });
+            }
         } catch (error) {
-            // If backend returns an error (like invalid credentials), we catch it here and show the message to user
             setApiError(error.message || 'Login failed. Please try again.');
         }
     };
@@ -97,7 +102,7 @@ const Login = () => {
                             {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
                         </div>
 
-                        {/* Submit Button */}
+                       {/* Submit Button */}    
                         <div>
                             <button
                                 type="submit"
@@ -115,13 +120,13 @@ const Login = () => {
                             </button>
                         </div>
                     </form>
-
+                    
                     {/* Temporary link to Signup (To be removed later) */}
-                    <div className="mt-6 text-center">
+                    {/* <div className="mt-6 text-center">
                         <p className="text-sm text-gray-600">
                             First time here? <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-500">Create an admin account</Link>
                         </p>
-                    </div>
+                    </div> */}
                 </div>
             </div>
         </div>

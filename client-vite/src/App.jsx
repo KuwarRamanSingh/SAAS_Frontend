@@ -17,7 +17,7 @@ import Dashboard from './pages/Dashboard';
 
 // Import Auth Pages & Bouncer
 import Login from './pages/Login';
-import Signup from './pages/Signup';
+// import Signup from './pages/Signup';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // SAAS Pages
@@ -46,7 +46,7 @@ function App() {
     <Routes>
        {/* 1. PUBLIC ROUTES */}
       <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+      {/* <Route path="/signup" element={<Signup />} /> */}
 
       {/* 2. SEMI-PRIVATE ROUTE (Onboarding) */}
       <Route path="/onboarding" element={
