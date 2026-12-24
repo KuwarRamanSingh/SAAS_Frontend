@@ -1,8 +1,29 @@
 import React from 'react';
+import { useAuth } from '../context/AuthContext';
 
-// SAAS: Added 'config' in props
+// SAAS: Added 'config' in props and pulling dynamic business details from AuthContext
 const InvoicePreview = ({ data, config }) => {
-  const { invoiceNumber = '', date = '', customerDetails = {}, transportDetails = {}, items = [], taxDetails = {}, amountInWords = '' } = data || {};
+  const { business } = useAuth();
+  const { 
+    invoiceNumber = '', 
+    date = '', 
+    customerDetails = {}, 
+    transportDetails = {}, 
+    items = [], 
+    taxDetails = {}, 
+    amountInWords = '' 
+  } = data || {};
+
+  // Dynamic Business Info with clean fallbacks
+  const companyName = business?.businessName || business?.name || 'YOUR BUSINESS NAME';
+  const companyAddress = business?.address || 'Enter Business Address in Profile Settings';
+  const companyPhone = business?.phone || '0000000000';
+  const companyGstin = business?.gstin || 'URP (Unregistered)';
+  const bankDetails = business?.bankDetails || {
+    bankName: 'Not Provided',
+    ifscCode: '-',
+    accountNumber: '-'
+  };
 
   return (
     <div className="invoice-wrapper">
@@ -10,18 +31,20 @@ const InvoicePreview = ({ data, config }) => {
         
         {/* Header */}
         <div className="flex items-center border-b border-black px-4 py-2 text-xs font-bold">
-             <div className="flex-1">GSTIN : 10BFJPK7151R1Z3</div>
+             <div className="flex-1">GSTIN : {companyGstin}</div>
              <div className="text-center w-auto">
                  {/* SAAS: Dynamic Title (TAX INVOICE vs MEDICAL BILL) */}
                  <span className="border-2 border-black px-3 py-1 rounded bg-transparent font-bold uppercase whitespace-nowrap">
                      {config?.labels?.documentTitle || 'TAX INVOICE'}
                  </span>
              </div>
-             <div className="flex-1 text-right">Mob.- 09661821746</div>
+             <div className="flex-1 text-right">Mob.- {companyPhone}</div>
         </div>
         <div className="text-center border-b border-black py-3">
-          <h1 className="font-black text-4xl uppercase tracking-wider" style={{ fontFamily: 'Times New Roman, serif' }}>S.K. FISHNET</h1>
-          <p className="m-0 text-sm font-semibold">Address:- Brahampur Chaurasata, Dist-Buxar, Bihar, Pin-802112</p>
+          <h1 className="font-black text-4xl uppercase tracking-wider" style={{ fontFamily: 'Times New Roman, serif' }}>
+            {companyName}
+          </h1>
+          <p className="m-0 text-sm font-semibold">Address:- {companyAddress}</p>
         </div>
         
         {/* Metadata */}
@@ -33,13 +56,11 @@ const InvoicePreview = ({ data, config }) => {
         {/* Customer Details */}
         <div className="flex border-b border-black">
           <div className="w-1/2 border-r border-black p-2 text-sm flex flex-col justify-center">
-            {/* SAAS: Replaced hardcoded 'Ms.' with just the name since it could be a hospital patient */}
             <div className="mb-1 font-bold">{customerDetails.name || ''}</div>
             <div className="mb-1">{customerDetails.address || ''}</div>
             <div><strong>State Code:</strong> {customerDetails.stateCode || ''}</div>
           </div>
           <div className="w-1/2 text-sm flex flex-col">
-            {/* SAAS: Show/Hide Vehicle Details based on industry */}
             {config?.features?.showVehicleDetails && (
                 <>
                     <div className="flex border-b border-black"><div className="w-[35%] border-r border-black p-1 pl-2 font-bold bg-yellow-50/50">Despatched</div><div className="w-[65%] p-1 pl-2">{transportDetails.dispatchedThrough || 'Truck'}</div></div>
@@ -121,12 +142,12 @@ const InvoicePreview = ({ data, config }) => {
            <div className="flex justify-between p-3 items-end">
               <div className="text-xs">
                 <p className="m-0 text-[15px] font-semibold">Bank Details:</p>
-                <p className="m-0"><span className="font-semibold">Bank Name:</span> <span className="font-semibold text-blue-800">S.B.I</span></p>
-                <p className="m-0"><span className="font-semibold">IFSC Code:</span> <span className="font-semibold text-blue-800">SBIN0002923</span></p>
-                <p className="m-0"><span className="font-semibold">A/c No:</span> <span className="font-semibold text-blue-800">34059601070</span></p>
+                <p className="m-0"><span className="font-semibold">Bank Name:</span> <span className="font-semibold text-blue-800">{bankDetails.bankName}</span></p>
+                <p className="m-0"><span className="font-semibold">IFSC Code:</span> <span className="font-semibold text-blue-800">{bankDetails.ifscCode}</span></p>
+                <p className="m-0"><span className="font-semibold">A/c No:</span> <span className="font-semibold text-blue-800">{bankDetails.accountNumber}</span></p>
               </div>
               <div className="text-center">
-                <p className="mb-4 font-bold">For: S.K. FISHNET</p>
+                <p className="mb-4 font-bold uppercase">For: {companyName}</p>
                 <p className="m-0 text-xs">(Auth. Signature)</p>
               </div>
            </div>

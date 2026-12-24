@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Search, UserPlus, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { useNavigate } from 'react-router-dom';
 
-// --- NEW IMPORTS FOR FORM VALIDATION ---
+// --- FORM VALIDATION ---
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -18,18 +18,17 @@ import Pagination from '../components/Pagination';
 import { cn } from "@/lib/utils";
 
 // ==========================================
-// 1. ZOD SCHEMA (The Rulebook)
+// SAAS IMPORTS: Dynamic Theme & Config Dictionary
 // ==========================================
+import { useAuth } from '../context/AuthContext';
+import { getIndustryConfig } from '../config/industryConfig';
+
 const employeeSchema = z.object({
     name: z.string().min(3, "Name must be at least 3 characters"),
     phone: z.string().regex(/^[0-9]{10}$/, "Invalid! Must be exactly 10 digits"),
     role: z.string().optional(),
-
-    // Advanced Fields (Optional)
     fatherName: z.string().optional(),
     motherName: z.string().optional(),
-    // age: z.string().optional(),
-    // If user filled the age then convert string to Number, if left empty then set it to null
     age: z.string().optional().transform(val => val === "" ? null : Number(val)),
     gender: z.string().optional(),
     email: z.string().email("Invalid email format").optional().or(z.literal('')),
@@ -45,8 +44,20 @@ const employeeSchema = z.object({
 });
 
 const EmployeeManager = () => {
-    const [employees, setEmployees] = useState([]);
+    // SAAS MAGIC: Extract business safely with fallback
+    const { business } = useAuth();
+    const config = getIndustryConfig(business?.industry || 'Default');
+    
+    // SAFE ACCESS: Using optional chaining to prevent undefined crashes
+    const pageTexts = config?.modules?.employees || {
+        pageTitle: 'Staff Directory',
+        addBtn: 'Add Employee',
+        saveBtn: 'Save Details',
+        nameLabel: 'Full Name',
+        searchPlaceholder: 'Search by name, phone or role...'
+    };
 
+    const [employees, setEmployees] = useState([]);
     const [saving, setSaving] = useState(false);
     const [fetchingList, setFetchingList] = useState(true);
     const [showAdvanced, setShowAdvanced] = useState(false);
@@ -56,9 +67,6 @@ const EmployeeManager = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const ITEMS_PER_PAGE = 10;
 
-    // ==========================================
-    // 2. REACT HOOK FORM SETUP
-    // ==========================================
     const {
         register,
         handleSubmit,
@@ -66,7 +74,7 @@ const EmployeeManager = () => {
         formState: { errors }
     } = useForm({
         resolver: zodResolver(employeeSchema),
-        defaultValues: { role: 'Worker' } // Default values set here
+        defaultValues: { role: pageTexts.pageTitle.includes('Doctor') ? 'Doctor' : 'Worker' } 
     });
 
     useEffect(() => {
@@ -89,18 +97,15 @@ const EmployeeManager = () => {
         }
     };
 
-    // ==========================================
-    // 3. FORM SUBMISSION HANDLER
-    // ==========================================
     const onSubmit = async (data) => {
         setSaving(true);
         try {
             await createEmployee(data); 
             await fetchEmployees();
-            reset(); // Cleared the form after successful submission
+            reset(); 
             setShowAdvanced(false);
         } catch (error) {
-            alert("Failed to add employee");
+            alert("Failed to save staff details");
         } finally {
             setSaving(false);
         }
@@ -109,7 +114,7 @@ const EmployeeManager = () => {
     const filteredEmployees = employees.filter(emp =>
         emp.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         emp.phone.includes(searchQuery) ||
-        emp.role.toLowerCase().includes(searchQuery.toLowerCase())
+        (emp.role && emp.role.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
     const totalPages = Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE);
@@ -120,28 +125,27 @@ const EmployeeManager = () => {
         <div className="bg-gray-50 p-2 md:p-3 h-full flex flex-col">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 overflow-hidden">
 
-                {/* Left: Add Employee Form */}
+                {/* Left: Add Employee / Staff Form */}
                 <Card className="lg:col-span-5 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
-                    <CardHeader className="bg-slate-900 text-white py-3 px-4 flex flex-row items-center justify-between sticky top-0 z-10 shrink-0">
+                    <CardHeader className="bg-primary text-primary-foreground py-3 px-4 flex flex-row items-center justify-between sticky top-0 z-10 shrink-0">
                         <div className="flex items-center gap-2">
                             <UserPlus className="h-5 w-5" />
-                            <CardTitle className="text-md font-semibold">Add Employee</CardTitle>
+                            <CardTitle className="text-md font-semibold">{pageTexts.addBtn}</CardTitle>
                         </div>
                     </CardHeader>
 
-                    {/* Yahan Form tag start kiya hai */}
                     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar">
 
                             {/* Basic Details */}
                             <div className="space-y-3 mb-4">
-                                <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Basic Details</h4>
+                                <h4 className="text-sm font-bold text-primary border-b pb-1">Basic Details</h4>
                                 <div className="grid grid-cols-2 gap-2">
                                     <div className="space-y-1 col-span-2">
-                                        <Label className="text-xs">Full Name *</Label>
+                                        <Label className="text-xs">{pageTexts.nameLabel} *</Label>
                                         <Input
                                             className={cn("h-8 text-sm", errors.name && "border-red-500")}
-                                            placeholder="Ramesh Kumar"
+                                            placeholder="Enter full name"
                                             {...register('name')}
                                         />
                                         {errors.name && <p className="text-[10px] text-red-500 mt-0.5">{errors.name.message}</p>}
@@ -157,14 +161,14 @@ const EmployeeManager = () => {
                                         {errors.phone && <p className="text-[10px] text-red-500 mt-0.5">{errors.phone.message}</p>}
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Role</Label>
-                                        <Input className="h-8 text-sm" placeholder="Worker" {...register('role')} />
+                                        <Label className="text-xs">Role / Designation</Label>
+                                        <Input className="h-8 text-sm" placeholder="e.g. Worker / Staff" {...register('role')} />
                                     </div>
                                 </div>
                             </div>
 
                             <div
-                                className="flex items-center justify-center gap-1 text-xs text-gray-500 cursor-pointer hover:text-blue-600 mb-3 bg-gray-100 py-1.5 rounded"
+                                className="flex items-center justify-center gap-1 text-xs text-gray-500 cursor-pointer hover:text-primary mb-3 bg-gray-100 py-1.5 rounded"
                                 onClick={() => setShowAdvanced(!showAdvanced)}
                             >
                                 {showAdvanced ? <><ChevronUp className="h-4 w-4" /> Hide Details</> : <><ChevronDown className="h-4 w-4" /> Fill Full Form (Optional)</>}
@@ -174,7 +178,7 @@ const EmployeeManager = () => {
                             {showAdvanced && (
                                 <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
                                     <div className="space-y-2">
-                                        <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Personal Info</h4>
+                                        <h4 className="text-sm font-bold text-primary border-b pb-1">Personal Info</h4>
                                         <div className="grid grid-cols-2 gap-2">
                                             <div className="space-y-1">
                                                 <Label className="text-xs">Father's Name</Label>
@@ -200,7 +204,7 @@ const EmployeeManager = () => {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <h4 className="text-sm font-bold text-blue-800 border-b pb-1">Address & Contact</h4>
+                                        <h4 className="text-sm font-bold text-primary border-b pb-1">Address & Contact</h4>
                                         <div className="grid grid-cols-2 gap-2">
                                             <div className="space-y-1 col-span-2">
                                                 <Label className="text-xs">Email ID (Optional)</Label>
@@ -258,22 +262,21 @@ const EmployeeManager = () => {
                         </CardContent>
 
                         <div className="p-3 border-t bg-gray-50 shrink-0">
-                            {/* Type Submit lagana zaroori hai */}
-                            <Button type="submit" disabled={saving} className="w-full bg-blue-600 hover:bg-blue-700 h-10">
-                                {saving ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> Save Employee</>}
+                            <Button type="submit" disabled={saving} className="w-full bg-primary hover:opacity-90 text-primary-foreground h-10">
+                                {saving ? <Loader2 className="animate-spin" /> : <><Plus className="mr-2 h-4 w-4" /> {pageTexts.saveBtn || 'Save Details'}</>}
                             </Button>
                         </div>
                     </form>
                 </Card>
 
-                {/* Right: Employee List (No changes here) */}
+                {/* Right: Employee/Staff List */}
                 <Card className="lg:col-span-7 flex flex-col h-full shadow-sm border">
                     <CardHeader className="py-3 px-4 border-b">
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                            <CardTitle className="text-md font-semibold text-blue-700">Staff Directory</CardTitle>
+                            <CardTitle className="text-md font-semibold text-primary">{pageTexts.pageTitle}</CardTitle>
                             <div className="relative w-full sm:w-64">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                                <Input placeholder="Search by name, phone or role..." className="pl-9 h-9 text-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                                <Input placeholder={pageTexts.searchPlaceholder} className="pl-9 h-9 text-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                             </div>
                         </div>
                     </CardHeader>
@@ -295,7 +298,7 @@ const EmployeeManager = () => {
                                         <TableRow>
                                             <TableCell colSpan={5} className="h-32 text-center">
                                                 <div className="flex flex-col items-center justify-center">
-                                                    <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
+                                                    <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
                                                     <span className="text-sm text-gray-500">Loading directory...</span>
                                                 </div>
                                             </TableCell>
@@ -310,25 +313,21 @@ const EmployeeManager = () => {
                                                     {emp.outstandingBalance > 0 ? <span className="text-red-600">₹{emp.outstandingBalance}</span> : emp.outstandingBalance < 0 ? <span className="text-green-600">₹{Math.abs(emp.outstandingBalance)}</span> : <span className="text-gray-500">₹0</span>}
                                                 </TableCell>
                                                 <TableCell className="text-center whitespace-nowrap">
-                                                    <Button variant="outline" size="sm" className="h-8 border-blue-200 text-blue-600 hover:bg-blue-50" onClick={() => navigate(`/employee/${emp._id}`)}>
+                                                    <Button variant="outline" size="sm" className="h-8 border-primary/30 text-primary hover:bg-primary/5" onClick={() => navigate(`/employee/${emp._id}`)}>
                                                         <FileText className="h-4 w-4 mr-1" /> View
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-32 text-center text-gray-500 text-sm">No employees found.</TableCell>
-                                        </TableRow>
+                                        <TableRow><TableCell colSpan={5} className="h-32 text-center text-gray-500">No staff members found.</TableCell></TableRow>
                                     )}
                                 </TableBody>
                             </Table>
                         </div>
-                        <div className="mt-2">
-                            <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
-                        </div>
                     </CardContent>
                 </Card>
+
             </div>
         </div>
     );

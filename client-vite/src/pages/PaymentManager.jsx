@@ -17,6 +17,12 @@ import { getCombinedSalesLedger, addManualSale, getAllVendors, createVendor } fr
 import { formatDateTime } from '../utils/formatters';
 import { cn } from "@/lib/utils";
 
+// ==========================================
+// SAAS IMPORTS: Dynamic Theme & Config Dictionary
+// ==========================================
+import { useAuth } from '../context/AuthContext';
+import { getIndustryConfig } from '../config/industryConfig';
+
 // Helper function for local datetime
 const getLocalDatetime = () => {
     const tzoffset = (new Date()).getTimezoneOffset() * 60000;
@@ -26,20 +32,15 @@ const getLocalDatetime = () => {
 // ==========================================
 // 1. ZOD SCHEMAS
 // ==========================================
-
-// Schema A: For Manual Sales (Kaccha Bill)
 const saleSchema = z.object({
     date: z.string().nonempty("Date is required"),
     customerName: z.string().min(1, "Customer name is required"),
     itemsDescription: z.string().min(1, "Item description is required"),
-    // string -> number conversion for totalAmount
     totalAmount: z.string().min(1, "Required").transform(val => Number(val)).refine(val => val > 0, "Must be greater than 0"),
-    // amountReceived is optional, convert to number if provided, else 0
     amountReceived: z.string().optional().transform(val => val ? Number(val) : 0).refine(val => val >= 0, "Cannot be negative"),
     note: z.string().optional()
 });
 
-// Schema B: For Adding New Vendor
 const vendorSchema = z.object({
     name: z.string().min(2, "Vendor name must be at least 2 characters"),
     companyName: z.string().optional(),
@@ -48,27 +49,36 @@ const vendorSchema = z.object({
     address: z.string().optional()
 });
 
-
 const PaymentManager = () => {
+    // SAAS MAGIC: Extract business safely with fallback
+    const { business } = useAuth();
+    const config = getIndustryConfig(business?.industry || 'Default');
+    
+    // SAFE ACCESS: Prevent crashes if config modules are not yet loaded
+    const pageTexts = config?.modules?.payments || {
+        tabSales: 'Outward / Sales Ledger',
+        tabPurchases: 'Inward / Purchases (Vendors)',
+        salesTitle: 'Master Sales Tracker',
+        addSaleBtn: 'Add Non-Invoice Sale',
+        saleCustomerLabel: 'Party / Customer Name',
+        saleItemsLabel: 'Items Given',
+        vendorTitle: 'Supplier & Wholesaler Directory',
+        addVendorBtn: 'Add Supplier / Vendor',
+        vendorNameLabel: 'Supplier Name',
+        vendorCompanyLabel: 'Company / Agency Name'
+    };
+
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('sales');
     
-    // Alag alag loading states list fetch karne ke liye
     const [fetchingSales, setFetchingSales] = useState(false);
     const [fetchingVendors, setFetchingVendors] = useState(false);
-    
-    // Alag loading states buttons ke liye
     const [savingSale, setSavingSale] = useState(false);
     const [savingVendor, setSavingVendor] = useState(false);
 
     const [salesLedger, setSalesLedger] = useState([]);
     const [vendors, setVendors] = useState([]);
 
-    // ==========================================
-    // 2. REACT HOOK FORM SETUP (Two Forms)
-    // ==========================================
-
-    // Form A: Sale Form Hook
     const { 
         register: registerSale, 
         handleSubmit: handleSaleSubmit, 
@@ -76,10 +86,9 @@ const PaymentManager = () => {
         formState: { errors: saleErrors } 
     } = useForm({
         resolver: zodResolver(saleSchema),
-        defaultValues: { date: getLocalDatetime(), amountReceived: '' } // Set default date
+        defaultValues: { date: getLocalDatetime(), amountReceived: '' }
     });
 
-    // Form B: Vendor Form Hook
     const { 
         register: registerVendor, 
         handleSubmit: handleVendorSubmit, 
@@ -89,7 +98,6 @@ const PaymentManager = () => {
         resolver: zodResolver(vendorSchema)
     });
 
-    // Fetch data based on active tab
     useEffect(() => {
         if (activeTab === 'sales') fetchSales();
         else fetchVendors();
@@ -115,29 +123,23 @@ const PaymentManager = () => {
         } finally { setFetchingVendors(false); }
     };
 
-    // ==========================================
-    // 3. SUBMIT HANDLERS
-    // ==========================================
-
     const onSaleSubmit = async (data) => {
         setSavingSale(true);
         try {
-            await addManualSale(data); // data is already verified & converted to numbers by Zod
-            resetSale({ date: getLocalDatetime(), customerName: '', itemsDescription: '', totalAmount: '', amountReceived: '', note: '' }); // Reset with fresh date
+            await addManualSale(data); 
+            resetSale({ date: getLocalDatetime(), customerName: '', itemsDescription: '', totalAmount: '', amountReceived: '', note: '' }); 
             fetchSales();
-            // alert("Manual Sale Added!"); // Optional: Can remove alert for smoother UI
         } catch (error) {
-            alert("Failed to add manual sale");
+            alert("Failed to add entry");
         } finally { setSavingSale(false); }
     };
 
     const onVendorSubmit = async (data) => {
         setSavingVendor(true);
         try {
-            await createVendor(data); // data is verified by Zod
-            resetVendor(); // clear form
+            await createVendor(data); 
+            resetVendor(); 
             fetchVendors();
-            // alert("Vendor Added!"); // Optional
         } catch (error) {
             alert("Failed to add vendor");
         } finally { setSavingVendor(false); }
@@ -151,16 +153,16 @@ const PaymentManager = () => {
                 <Button
                     onClick={() => setActiveTab('sales')}
                     variant={activeTab === 'sales' ? 'default' : 'outline'}
-                    className={`flex-1 sm:flex-none ${activeTab === 'sales' ? 'bg-blue-600 hover:bg-blue-700' : 'text-gray-600'}`}
+                    className={`flex-1 sm:flex-none ${activeTab === 'sales' ? 'bg-primary hover:opacity-90 text-primary-foreground' : 'text-gray-600'}`}
                 >
-                    <ArrowUpRight className="h-4 w-4 mr-2" /> Outward / Sales Ledger
+                    <ArrowUpRight className="h-4 w-4 mr-2" /> {pageTexts.tabSales}
                 </Button>
                 <Button
                     onClick={() => setActiveTab('purchases')}
                     variant={activeTab === 'purchases' ? 'default' : 'outline'}
-                    className={`flex-1 sm:flex-none ${activeTab === 'purchases' ? 'bg-purple-600 hover:bg-purple-700' : 'text-gray-600'}`}
+                    className={`flex-1 sm:flex-none ${activeTab === 'purchases' ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'text-gray-600'}`}
                 >
-                    <ArrowDownLeft className="h-4 w-4 mr-2" /> Inward / Purchases (Vendors)
+                    <ArrowDownLeft className="h-4 w-4 mr-2" /> {pageTexts.tabPurchases}
                 </Button>
             </div>
 
@@ -170,12 +172,11 @@ const PaymentManager = () => {
 
                     {/* Left: Add Manual Sale Form */}
                     <Card className="lg:col-span-4 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
-                        <CardHeader className="bg-slate-900 text-white py-3 px-4 flex flex-row items-center gap-2 shrink-0">
+                        <CardHeader className="bg-primary text-primary-foreground py-3 px-4 flex flex-row items-center gap-2 shrink-0">
                             <Package className="h-5 w-5" />
-                            <CardTitle className="text-md font-semibold">Add Non-Invoice Sale</CardTitle>
+                            <CardTitle className="text-md font-semibold">{pageTexts.addSaleBtn}</CardTitle>
                         </CardHeader>
                         
-                        {/* ADDED FORM TAG HERE */}
                         <form onSubmit={handleSaleSubmit(onSaleSubmit)} className="flex flex-col flex-1 overflow-hidden">
                             <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-4">
                                 <p className="text-xs text-gray-500 mb-2">Use this to track inventory leaving the godown without a formal bill.</p>
@@ -183,7 +184,7 @@ const PaymentManager = () => {
                                 <div className="space-y-1">
                                     <Label className="text-xs">Date & Time</Label>
                                     <div className="relative flex items-center">
-                                        <Calendar className="absolute left-2.5 h-4 w-4 text-blue-600 pointer-events-none z-10" />
+                                        <Calendar className="absolute left-2.5 h-4 w-4 text-primary pointer-events-none z-10" />
                                         <Input
                                             type="datetime-local"
                                             className={cn("pl-9 h-9 text-sm w-full relative z-0 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-datetime-edit]:pl-0", saleErrors.date && "border-red-500")}
@@ -194,13 +195,13 @@ const PaymentManager = () => {
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Party / Customer Name *</Label>
+                                    <Label className="text-xs">{pageTexts.saleCustomerLabel} *</Label>
                                     <Input className={cn("h-9 text-sm", saleErrors.customerName && "border-red-500")} placeholder="e.g. Shyam Ji" {...registerSale('customerName')} />
                                     {saleErrors.customerName && <p className="text-[10px] text-red-500">{saleErrors.customerName.message}</p>}
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Items Given *</Label>
-                                    <Input className={cn("h-9 text-sm", saleErrors.itemsDescription && "border-red-500")} placeholder="e.g. 50kg Nylon Rope" {...registerSale('itemsDescription')} />
+                                    <Label className="text-xs">{pageTexts.saleItemsLabel} *</Label>
+                                    <Input className={cn("h-9 text-sm", saleErrors.itemsDescription && "border-red-500")} placeholder="e.g. Items Given" {...registerSale('itemsDescription')} />
                                     {saleErrors.itemsDescription && <p className="text-[10px] text-red-500">{saleErrors.itemsDescription.message}</p>}
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
@@ -221,7 +222,7 @@ const PaymentManager = () => {
                                 </div>
                             </CardContent>
                             <div className="p-3 border-t bg-gray-50 shrink-0">
-                                <Button type="submit" disabled={savingSale} className="w-full bg-blue-600 hover:bg-blue-700 h-9">
+                                <Button type="submit" disabled={savingSale} className="w-full bg-primary hover:opacity-90 text-primary-foreground h-9">
                                     {savingSale ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Entry"}
                                 </Button>
                             </div>
@@ -231,12 +232,12 @@ const PaymentManager = () => {
                     {/* Right: Combined Sales Table */}
                     <Card className="lg:col-span-8 flex flex-col h-full shadow-sm border overflow-hidden min-h-0">
                         <CardHeader className="py-3 px-4 border-b shrink-0 bg-blue-50/50">
-                            <CardTitle className="text-md font-semibold text-blue-800">Master Sales Tracker (Invoices + Manual)</CardTitle>
+                            <CardTitle className="text-md font-semibold text-primary">{pageTexts.salesTitle}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar relative">
                             {fetchingSales ? (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/50 z-20">
-                                    <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
                                     <span className="text-sm text-gray-500">Loading ledger...</span>
                                 </div>
                             ) : null}
@@ -281,22 +282,21 @@ const PaymentManager = () => {
 
                     {/* Left: Add Vendor Form */}
                     <Card className="lg:col-span-4 h-full flex flex-col shadow-sm border min-h-0 overflow-hidden">
-                        <CardHeader className="bg-slate-900 text-white py-3 px-4 flex flex-row items-center gap-2 shrink-0">
+                        <CardHeader className="bg-primary text-primary-foreground py-3 px-4 flex flex-row items-center gap-2 shrink-0">
                             <UserPlus className="h-5 w-5" />
-                            <CardTitle className="text-md font-semibold">Add Supplier/Vendor</CardTitle>
+                            <CardTitle className="text-md font-semibold">{pageTexts.addVendorBtn}</CardTitle>
                         </CardHeader>
 
-                        {/* ADDED FORM TAG HERE */}
                         <form onSubmit={handleVendorSubmit(onVendorSubmit)} className="flex flex-col flex-1 overflow-hidden">
                             <CardContent className="p-4 overflow-y-auto flex-1 custom-scrollbar space-y-3">
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Supplier Name *</Label>
+                                    <Label className="text-xs">{pageTexts.vendorNameLabel} *</Label>
                                     <Input className={cn("h-9 text-sm", vendorErrors.name && "border-red-500")} placeholder="e.g. Ramesh Seth" {...registerVendor('name')} />
                                     {vendorErrors.name && <p className="text-[10px] text-red-500">{vendorErrors.name.message}</p>}
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Company/Agency Name</Label>
-                                    <Input className="h-9 text-sm" placeholder="e.g. Seth Plastics" {...registerVendor('companyName')} />
+                                    <Label className="text-xs">{pageTexts.vendorCompanyLabel}</Label>
+                                    <Input className="h-9 text-sm" placeholder="e.g. Agency Name" {...registerVendor('companyName')} />
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-xs">Phone Number *</Label>
@@ -306,7 +306,6 @@ const PaymentManager = () => {
                                 <div className="space-y-1">
                                     <Label className="text-xs">GSTIN (Optional)</Label>
                                     <Input className="h-9 text-sm uppercase" {...registerVendor('gstin')} onChange={(e) => {
-                                        // Optional: Force uppercase while typing
                                         e.target.value = e.target.value.toUpperCase();
                                     }}/>
                                 </div>
@@ -326,7 +325,7 @@ const PaymentManager = () => {
                     {/* Right: Vendor Directory */}
                     <Card className="lg:col-span-8 flex flex-col h-full shadow-sm border overflow-hidden min-h-0">
                         <CardHeader className="py-3 px-4 border-b shrink-0 bg-purple-50/50">
-                            <CardTitle className="text-md font-semibold text-purple-800">Supplier & Wholesaler Directory</CardTitle>
+                            <CardTitle className="text-md font-semibold text-purple-800">{pageTexts.vendorTitle}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex-1 p-0 overflow-auto bg-white custom-scrollbar relative">
                             {fetchingVendors ? (

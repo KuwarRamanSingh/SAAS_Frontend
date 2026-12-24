@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { getMe, loginAdmin, logoutAdmin, registerAdmin } from '../services/api';
+import axios from 'axios'; // Axios for profile update API call
 
 const AuthContext = createContext();
 
@@ -22,34 +23,45 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // Run this check only once when the app loads
     useEffect(() => {
         checkAuthStatus();
     }, []);
 
     const login = async (userData) => {
-        const response = await loginAdmin(userData);     // fetch the user data from the login API
+        const response = await loginAdmin(userData);    
         await checkAuthStatus(); 
         return response;
     };
 
     const register = async (userData) => {
-        const response = await registerAdmin(userData);     // fetch the user data from the register API
+        const response = await registerAdmin(userData);    
         await checkAuthStatus();
         return response;
     };
 
     const logout = async () => {
-        await logoutAdmin(); // Call the logout API to clear the cookie on the server
-        setUser(null); // Clear the user data in state on the client side
+        await logoutAdmin(); 
+        setUser(null); 
+    };
+
+    // NAYA: Business Profile Update Function
+    const updateBusinessProfile = async (updatedData) => {
+        try {
+            // Assuming your backend has an endpoint like PUT /api/business or /api/admin/business
+            const response = await axios.put('/api/business/update', updatedData, { withCredentials: true });
+            await checkAuthStatus(); // Refresh user & business state immediately
+            return { success: true, data: response.data };
+        } catch (error) {
+            console.error("Failed to update business profile", error);
+            return { success: false, message: error.response?.data?.message || "Update failed" };
+        }
     };
 
     // SAAS HELPER: Extract business data easily for the rest of the app
     const business = user?.businessId || null;
 
-    // Send the user data, business data, and auth functions to the rest of the app
     return (
-        <AuthContext.Provider value={{ user, business, loading, login, register, logout, checkAuthStatus }}>
+        <AuthContext.Provider value={{ user, business, loading, login, register, logout, checkAuthStatus, updateBusinessProfile }}>
             {children}
         </AuthContext.Provider>
     );
