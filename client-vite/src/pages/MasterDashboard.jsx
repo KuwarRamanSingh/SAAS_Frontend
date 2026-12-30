@@ -4,14 +4,16 @@ import { getAllClients, createClient, deleteClient } from '../services/api';
 import { Loader2, Plus, Building2, Mail, Lock, LogOut, X, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+const MIN_PASSWORD_LENGTH = 6;
+
 const MasterDashboard = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
-    
+
     const [clients, setClients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    
+
     // New Client Form State
     const [formData, setFormData] = useState({ name: '', email: '', password: '' });
     const [formLoading, setFormLoading] = useState(false);
@@ -33,15 +35,40 @@ const MasterDashboard = () => {
         fetchClients();
     }, []);
 
+    const handleOpenModal = () => {
+        setError('');
+        setFormData({ name: '', email: '', password: '' });
+        setIsModalOpen(true);
+    };
+
     const handleCreateClient = async (e) => {
         e.preventDefault();
-        setFormLoading(true);
         setError('');
+
+        const trimmedName = formData.name.trim();
+        const trimmedEmail = formData.email.trim();
+        const password = formData.password;
+
+        if (!trimmedName || !trimmedEmail) {
+            setError('Owner name and email are required.');
+            return;
+        }
+
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            setError(`Temporary password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+            return;
+        }
+
+        setFormLoading(true);
         try {
-            await createClient(formData);
+            await createClient({
+                name: trimmedName,
+                email: trimmedEmail,
+                password
+            });
             setIsModalOpen(false);
             setFormData({ name: '', email: '', password: '' });
-            fetchClients(); 
+            fetchClients();
         } catch (err) {
             setError(err.message || 'Failed to create client');
         } finally {
@@ -52,7 +79,7 @@ const MasterDashboard = () => {
     // NAYA FUNCTION: Handle Delete
     const handleDeleteClient = async (businessId, businessName) => {
         const confirmDelete = window.confirm(`WARNING: Are you sure you want to permanently delete "${businessName}" and ALL their invoices, employees, and data? This CANNOT be undone!`);
-        
+
         if (confirmDelete) {
             try {
                 await deleteClient(businessId);
@@ -74,7 +101,7 @@ const MasterDashboard = () => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                     <h1 className="text-xl font-black tracking-widest text-green-400">S.K. FISHNET <span className="text-gray-400 font-normal text-sm ml-2">| Global Control Center</span></h1>
                     <div className="flex items-center gap-4">
-                        <span className="text-sm text-gray-300">Welcome, Boss</span>
+                        <span className="text-sm text-gray-300">Welcome, {user?.name || 'Boss'}</span>
                         <button onClick={handleLogout} className="text-gray-300 hover:text-red-400 transition flex items-center gap-1">
                             <LogOut className="h-4 w-4" /> Logout
                         </button>
@@ -88,8 +115,8 @@ const MasterDashboard = () => {
                         <h2 className="text-2xl font-bold text-gray-900">Registered Businesses</h2>
                         <p className="text-sm text-gray-500">Manage all your SaaS clients from here.</p>
                     </div>
-                    <button 
-                        onClick={() => setIsModalOpen(true)}
+                    <button
+                        onClick={handleOpenModal}
                         className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-medium transition"
                     >
                         <Plus className="h-4 w-4" /> Add New Client
@@ -142,7 +169,7 @@ const MasterDashboard = () => {
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-center text-sm">
-                                                    <button 
+                                                    <button
                                                         onClick={() => handleDeleteClient(client._id, client.name)}
                                                         className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded transition"
                                                         title="Delete Client & All Data"
@@ -176,23 +203,33 @@ const MasterDashboard = () => {
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Owner's Name</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building2 className="h-4 w-4 text-gray-400" /></div>
-                                        <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-sm" placeholder="e.g. Rahul Sharma" />
+                                        <input required type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-sm" placeholder="e.g. Rahul Sharma" />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Email Address (For Login)</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Mail className="h-4 w-4 text-gray-400" /></div>
-                                        <input required type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-sm" placeholder="client@example.com" />
+                                        <input required type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-field text-sm" placeholder="client@example.com" />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Temporary Password</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Lock className="h-4 w-4 text-gray-400" /></div>
-                                        <input required type="text" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-sm" placeholder="e.g. pass1234" />
+                                        <input
+                                            required
+                                            type="text"
+                                            minLength={MIN_PASSWORD_LENGTH}
+                                            value={formData.password}
+                                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                            className="pl-10 w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-green-500 focus:border-green-500 text-sm"
+                                            placeholder="Minimum 6 characters (e.g. pass1234)"
+                                        />
                                     </div>
-                                    <p className="mt-1 text-xs text-gray-500">Client will use this to login for the first time.</p>
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        Must be at least {MIN_PASSWORD_LENGTH} characters. Client will use this to login for the first time.
+                                    </p>
                                 </div>
                                 <div className="mt-6 flex gap-3">
                                     <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 transition">Cancel</button>

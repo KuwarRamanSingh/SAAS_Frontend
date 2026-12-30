@@ -13,7 +13,7 @@ const loginSchema = z.object({
 });
 
 const Login = () => {
-    const { login } = useAuth(); 
+    const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [apiError, setApiError] = useState('');
@@ -25,10 +25,10 @@ const Login = () => {
     const from = location.state?.from?.pathname || '/dashboard';
 
     const onSubmit = async (data) => {
-        setApiError(''); 
+        setApiError('');
         try {
-            const res = await login(data); 
-            
+            const res = await login(data);
+
             // Extract the role of the user who just logged in
             const userRole = res.data?.data?.role || res.data?.role;
 
@@ -58,7 +58,7 @@ const Login = () => {
 
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-100">
-                    
+
                     {/* API Error Message Box */}
                     {apiError && (
                         <div className="mb-4 bg-red-50 border-l-4 border-red-500 p-4 rounded-md flex items-start">
@@ -102,7 +102,7 @@ const Login = () => {
                             {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
                         </div>
 
-                       {/* Submit Button */}    
+                        {/* Submit Button */}
                         <div>
                             <button
                                 type="submit"
@@ -120,13 +120,17 @@ const Login = () => {
                             </button>
                         </div>
                     </form>
-                    
-                    {/* Temporary link to Signup (To be removed later) */}
-                    {/* <div className="mt-6 text-center">
-                        <p className="text-sm text-gray-600">
-                            First time here? <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-500">Create an admin account</Link>
-                        </p>
-                    </div> */}
+
+                    {/* Subtle Demo Tour Note */}
+                    <div className="mt-6 pt-5 border-t border-gray-100">
+                        <div className="rounded-md bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600">
+                            <p className="font-medium text-slate-800">Demo tour access</p>
+                            <p className="mt-1 leading-relaxed">
+                                Enter <span className="font-mono text-slate-900">sample@gmail.com</span> and password{' '}
+                                <span className="font-mono tabular-nums text-slate-900">123456</span> to use the demo workspace and have quick glance.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
